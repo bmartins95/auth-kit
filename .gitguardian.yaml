@@ -1,0 +1,10 @@
+version: 2
+secret:
+  ignored-paths:
+    # UI copy: keys like password_strength_weak hold translated labels ("Fraca",
+    # "Débil"), which the generic-password detector mistakes for credentials.
+    - "src/strings/*.ts"
+    # Fake passwords exercising the client-side policy and the browser
+    # credential-store helper — fixture data, not real credentials.
+    - "src/passwordPolicy.test.ts"
+    - "src/credentials.test.ts"
