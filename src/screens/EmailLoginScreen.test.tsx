@@ -1,0 +1,212 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import EmailLoginScreen from './EmailLoginScreen';
+import { TestKit, adapter, navigateMock } from '../test/kit';
+import { AuthError } from '../adapter';
+
+function renderScreen() {
+  render(
+    <TestKit>
+      <EmailLoginScreen />
+    </TestKit>
+  );
+}
+
+describe('EmailLoginScreen', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('signs in with the entered email and password, then navigates to /wallet', async () => {
+    const { signIn } = adapter;
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'password123' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    await vi.waitFor(() => expect(signIn).toHaveBeenCalledWith('user@example.com', 'password123'));
+    await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('app'));
+  });
+
+  it('never navigates to the Cognito Hosted UI domain when signing in', async () => {
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'password123' } });
+    const originalHref = window.location.href;
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    await vi.waitFor(() => expect(window.location.href).toBe(originalHref));
+  });
+
+  it('shows a specific error and preserves the email on wrong password', async () => {
+    const { signIn } = adapter;
+    vi.mocked(signIn).mockRejectedValueOnce(new Error('NotAuthorizedException'));
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect((screen.getByLabelText(/e-mail/i) as HTMLInputElement).value).toBe('user@example.com');
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('requests a reset code, then confirms a new password', async () => {
+    const { resetPassword, confirmResetPassword } = adapter;
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await vi.waitFor(() => expect(resetPassword).toHaveBeenCalledWith('user@example.com'));
+
+    await screen.findByLabelText(/código/i);
+    fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'NewPassword1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
+    await vi.waitFor(() =>
+      expect(confirmResetPassword).toHaveBeenCalledWith('user@example.com', '123456', 'NewPassword1!')
+    );
+    expect(await screen.findByText(/sucesso/i)).toBeTruthy();
+  });
+
+  it('shows an error when the reset code is invalid', async () => {
+    const { confirmResetPassword } = adapter;
+    vi.mocked(confirmResetPassword).mockRejectedValueOnce(new Error('CodeMismatchException'));
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByLabelText(/código/i);
+
+    fireEvent.change(screen.getByLabelText(/código/i), { target: { value: 'bad' } });
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'NewPassword1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
+    expect(await screen.findByText(/código inválido/i)).toBeTruthy();
+  });
+
+  it('shows a specific error when the server rejects the new password', async () => {
+    const { confirmResetPassword } = adapter;
+    vi.mocked(confirmResetPassword).mockRejectedValueOnce(new AuthError('password-rejected'));
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByLabelText(/código/i);
+
+    fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'NewPassword1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
+    expect(await screen.findByText(/vazamento de dados conhecido/i)).toBeTruthy();
+  });
+
+  it('blocks submission client-side and shows a length error for a weak new password', async () => {
+    const { confirmResetPassword } = adapter;
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByLabelText(/código/i);
+
+    fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'short' } });
+    fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
+    expect(await screen.findByText(/pelo menos 8 caracteres/i)).toBeTruthy();
+    expect(confirmResetPassword).not.toHaveBeenCalled();
+  });
+
+  it('shows the live requirements checklist once the user starts typing a new password', async () => {
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByLabelText(/código/i);
+
+    expect(screen.queryByText('Mínimo de 8 caracteres')).toBeNull();
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'a' } });
+    expect(screen.getByText('Mínimo de 8 caracteres')).toBeTruthy();
+  });
+
+  it('routes an unconfirmed account to the confirmation-code step and resends a code', async () => {
+    const { signIn, resendSignUpCode } = adapter;
+    vi.mocked(signIn).mockResolvedValueOnce('confirm-signup');
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'password123' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    expect(await screen.findByLabelText(/código/i)).toBeTruthy();
+    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('user@example.com'));
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('confirms the code, signs in again, and navigates to /wallet', async () => {
+    const { signIn, confirmSignUp } = adapter;
+    vi.mocked(signIn).mockResolvedValueOnce('confirm-signup');
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'password123' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    await screen.findByLabelText(/código/i);
+
+    fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: /confirmar/i }));
+    await vi.waitFor(() => expect(confirmSignUp).toHaveBeenCalledWith('user@example.com', '123456'));
+    await vi.waitFor(() => expect(signIn).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('app'));
+  });
+
+  it('returns to the login form from the confirmation step back button', async () => {
+    const { signIn } = adapter;
+    vi.mocked(signIn).mockResolvedValueOnce('confirm-signup');
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'password123' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    await screen.findByLabelText(/código/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /voltar/i }));
+    expect(await screen.findByRole('button', { name: /^entrar$/i })).toBeTruthy();
+  });
+
+  it('navigates to /signup from the create-account link', () => {
+    renderScreen();
+    fireEvent.click(screen.getByText(/criar conta/i));
+    expect(navigateMock).toHaveBeenCalledWith('signup');
+  });
+
+  it('navigates to /login when the back button is clicked', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: /voltar/i }));
+    expect(navigateMock).toHaveBeenCalledWith('login');
+  });
+
+  it('shows a generic error when the reset code request fails', async () => {
+    const { resetPassword } = adapter;
+    vi.mocked(resetPassword).mockRejectedValueOnce(new Error('network'));
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('returns to the login form from the forgot-confirm back button', async () => {
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByLabelText(/código/i);
+    fireEvent.click(screen.getByRole('button', { name: /voltar/i }));
+    expect(await screen.findByRole('button', { name: /^entrar$/i })).toBeTruthy();
+  });
+
+  it('returns to the login form after a successful reset', async () => {
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByLabelText(/código/i);
+    fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'NewPassword1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
+    await screen.findByText(/sucesso/i);
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
+    expect(await screen.findByLabelText('Senha')).toBeTruthy();
+  });
+});

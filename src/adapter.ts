@@ -1,0 +1,43 @@
+export type SocialProvider = 'Google' | 'Facebook';
+
+export type SignInOutcome = 'done' | 'confirm-signup';
+
+export type SignOutOutcome = 'redirecting' | 'done';
+
+export type RedirectResult = 'success' | 'failure';
+
+export interface UserAttributes {
+  email: string;
+  name: string;
+}
+
+export type AuthErrorCode = 'email-taken' | 'password-rejected' | 'email-linked-provider' | 'unknown';
+
+export class AuthError extends Error {
+  readonly code: AuthErrorCode;
+
+  constructor(code: AuthErrorCode, message = code) {
+    super(message);
+    this.name = 'AuthError';
+    this.code = code;
+  }
+}
+
+export function authErrorCode(err: unknown): AuthErrorCode {
+  return err instanceof AuthError ? err.code : 'unknown';
+}
+
+export interface AuthAdapter {
+  signIn(email: string, password: string): Promise<SignInOutcome>;
+  signUp(name: string, email: string, password: string): Promise<void>;
+  confirmSignUp(email: string, code: string): Promise<void>;
+  resendSignUpCode(email: string): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  confirmResetPassword(email: string, code: string, newPassword: string): Promise<void>;
+  signInWithRedirect(provider: SocialProvider): Promise<void>;
+  signOut(): Promise<SignOutOutcome>;
+  isAuthenticated(): Promise<boolean>;
+  getAccessToken(): Promise<string>;
+  fetchUserAttributes(): Promise<UserAttributes>;
+  onRedirectResult(listener: (result: RedirectResult) => void): () => void;
+}

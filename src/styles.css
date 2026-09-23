@@ -1,0 +1,233 @@
+/* Theme tokens. :where() keeps these defaults at zero specificity, so any app rule
+   that sets an --ak-* property (e.g. mapping it to its own theme variables) wins. */
+:where(:root) {
+  --ak-accent: #0d9488;
+  --ak-accent-dim: rgba(13, 148, 136, .12);
+  --ak-accent-strong: #0f766e;
+  --ak-border: rgba(0, 0, 0, 0.12);
+  --ak-border-soft: rgba(0, 0, 0, 0.06);
+  --ak-surface: #ffffff;
+  --ak-surface-2: #f4f4f5;
+  --ak-surface-hover: #e4e4e7;
+  --ak-text: #18181b;
+  --ak-text-muted: #52525b;
+  --ak-text-dim: #71717a;
+  --ak-danger: #791F1F;
+  --ak-success: #27500A;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root) {
+    --ak-accent: #2dd4bf;
+    --ak-accent-dim: rgba(45, 212, 191, .12);
+    --ak-accent-strong: #14b8a6;
+    --ak-border: #26262b;
+    --ak-border-soft: #1f1f22;
+    --ak-surface: #17171a;
+    --ak-surface-2: #1d1d20;
+    --ak-surface-hover: #232328;
+    --ak-text: #f4f4f5;
+    --ak-text-muted: #a1a1aa;
+    --ak-text-dim: #71717a;
+    --ak-danger: #f87171;
+    --ak-success: #34d399;
+  }
+}
+
+.auth-shell { position: relative; min-height: 100vh; overflow: hidden; }
+.auth-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.auth-glow::before, .auth-glow::after {
+  content: ''; position: absolute; width: 640px; height: 640px; border-radius: 50%;
+  filter: blur(130px); opacity: .15;
+}
+.auth-glow::before { background: var(--ak-accent); top: -180px; left: -140px; animation: auth-drift1 16s ease-in-out infinite; }
+.auth-glow::after { background: var(--ak-accent); bottom: -220px; right: -160px; animation: auth-drift2 18s ease-in-out infinite; }
+@keyframes auth-drift1 { 50% { transform: translate(60px, 50px); } }
+@keyframes auth-drift2 { 50% { transform: translate(-50px, -40px); } }
+
+.auth-stage {
+  position: relative; z-index: 1; min-height: 100vh; display: flex; align-items: center;
+  justify-content: center; padding: 84px 22px 48px;
+}
+
+@keyframes auth-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.auth-card > * { opacity: 0; animation: auth-rise .55s cubic-bezier(.4,0,.2,1) forwards; }
+.auth-card > *:nth-child(1) { animation-delay: .03s; }
+.auth-card > *:nth-child(2) { animation-delay: .09s; }
+.auth-card > *:nth-child(3) { animation-delay: .15s; }
+.auth-card > *:nth-child(4) { animation-delay: .21s; }
+.auth-card > *:nth-child(5) { animation-delay: .27s; }
+.auth-card > *:nth-child(6) { animation-delay: .33s; }
+.auth-card > *:nth-child(7) { animation-delay: .39s; }
+/* Loading/error states: per auth-flow-prototype.html, the outer .loader block itself
+   isn't animated â€” each inner element (logo, title, message, dots) fades/rises in
+   individually, on the same rise timing as everything else in the card. */
+.auth-card > .auth-loader, .auth-card > .auth-error-state { opacity: 1; animation: none; }
+.auth-loader > *, .auth-error-state > * { opacity: 0; animation: auth-rise .55s cubic-bezier(.4,0,.2,1) forwards; }
+.auth-loader > *:nth-child(1), .auth-error-state > *:nth-child(1) { animation-delay: .03s; }
+.auth-loader > *:nth-child(2), .auth-error-state > *:nth-child(2) { animation-delay: .09s; }
+.auth-loader > *:nth-child(3), .auth-error-state > *:nth-child(3) { animation-delay: .15s; }
+.auth-loader > *:nth-child(4), .auth-error-state > *:nth-child(4) { animation-delay: .21s; }
+
+.auth-card {
+  position: relative; z-index: 1; width: 100%; max-width: 392px; background: var(--ak-surface);
+  border: 1px solid var(--ak-border); border-radius: 20px; padding: 34px 30px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+}
+
+.auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 24px; }
+.auth-brand h1 { font-size: 19px; font-weight: 700; letter-spacing: -.02em; margin-top: 14px; }
+.auth-brand p { font-size: 13px; color: var(--ak-text-dim); margin-top: 4px; line-height: 1.45; }
+
+.auth-back {
+  background: transparent; border: 0; color: var(--ak-text-dim); font: inherit; font-size: 13px;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px;
+  padding: 0;
+}
+.auth-back:hover { background: transparent; color: var(--ak-text); }
+.auth-back svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--ak-text-dim); font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--ak-border-soft); }
+
+.auth-foot { margin-top: 22px; text-align: center; font-size: 12.5px; color: var(--ak-text-dim); }
+.auth-foot a { color: var(--ak-accent); text-decoration: none; font-weight: 500; cursor: pointer; }
+
+.auth-legal { margin-top: 18px; text-align: center; font-size: 11px; color: var(--ak-text-dim); line-height: 1.5; }
+.auth-legal a { color: var(--ak-text-muted); text-decoration: underline; cursor: pointer; }
+
+.auth-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; text-align: left; }
+.auth-field label { font-size: 12.5px; color: var(--ak-text-muted); }
+.auth-inp {
+  background: var(--ak-surface-2); border: 1px solid var(--ak-border); color: var(--ak-text);
+  font: inherit; font-size: 14px; padding: 11px 40px 11px 13px; border-radius: 10px; width: 100%;
+}
+.auth-inp:focus { outline: none; border-color: var(--ak-accent); box-shadow: 0 0 0 1px var(--ak-accent); }
+/* Visual password masking for the text-typed state PasswordField switches into on
+   the first keystroke (see PasswordField.tsx for why it must not stay type=password). */
+.auth-inp-masked { -webkit-text-security: disc; }
+/* Chrome forces its own white/yellow autofill background and ignores a plain
+   background-color override; painting a huge inset box-shadow in our own surface
+   color is the only override it respects, combined with a near-infinite transition
+   delay so it doesn't flash to white before settling. */
+.auth-inp:-webkit-autofill,
+.auth-inp:-webkit-autofill:hover,
+.auth-inp:-webkit-autofill:focus,
+.auth-inp:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--ak-surface-2) inset !important;
+  box-shadow: 0 0 0 1000px var(--ak-surface-2) inset !important;
+  -webkit-text-fill-color: var(--ak-text) !important;
+  caret-color: var(--ak-text);
+  transition: background-color 600000s 0s, color 600000s 0s;
+  animation-name: auth-autofill-detect;
+}
+/* No-op keyframe used purely as a JS-visible signal: an onAnimationStart listener on
+   the input fires exactly when Chrome autofills it, which is the standard workaround
+   for Chrome autofill sometimes not reliably dispatching an 'input' event â€” without
+   this, React's controlled value can stay stale and empty while the field visibly
+   shows the autofilled password, which then flip-flops when React next re-renders. */
+@keyframes auth-autofill-detect { from {} to {} }
+.auth-field-error { font-size: 12px; color: var(--ak-danger); margin: 10px 0 16px; }
+
+.auth-inp-wrap { position: relative; }
+.auth-eye-toggle {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; padding: 0; color: var(--ak-text-dim); cursor: pointer;
+}
+.auth-eye-toggle:hover { color: var(--ak-text); }
+.auth-eye-toggle svg { width: 18px; height: 18px; }
+
+.auth-password-requirements { margin: -6px 0 14px; }
+.auth-strength-bars { display: flex; gap: 4px; margin-bottom: 8px; }
+.auth-strength-bar { height: 4px; flex: 1; border-radius: 2px; background: var(--ak-border); }
+.auth-strength-label { font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+.auth-password-rules { display: flex; flex-direction: column; gap: 5px; }
+.auth-rule { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ak-text-dim); }
+.auth-rule-met { color: var(--ak-text-muted); }
+.auth-rule-icon { color: var(--ak-border); }
+.auth-rule-met .auth-rule-icon { color: var(--ak-accent); }
+
+.auth-password-match { color: var(--ak-accent); font-size: 12px; margin-bottom: 18px; display: flex; align-items: center; gap: 5px; }
+.auth-password-mismatch { color: var(--ak-danger); font-size: 12px; margin-bottom: 18px; }
+
+.auth-row-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 12.5px; }
+.auth-row-between a { color: var(--ak-accent); text-decoration: none; cursor: pointer; }
+
+.auth-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+  font: inherit; font-size: 14px; line-height: 1.2; font-weight: 500; padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--ak-border); background: var(--ak-surface-2); color: var(--ak-text);
+  transition: transform .1s, background .15s; cursor: pointer;
+}
+.auth-btn + .auth-btn { margin-top: 10px; }
+.auth-btn:hover { background: var(--ak-surface-hover); }
+.auth-btn:active { transform: scale(.985); }
+.auth-btn:disabled { cursor: default; opacity: .6; }
+.auth-btn-primary { background: var(--ak-accent); border-color: var(--ak-accent); color: #062a26; font-weight: 600; }
+.auth-btn-primary:hover { background: var(--ak-accent-strong); border-color: var(--ak-accent-strong); }
+
+.auth-loader { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 0 6px; }
+/* Two animations on the same element: the one-shot entrance rise (matching the other
+   loader children) and the continuous pulse. Both must be named here together â€” a
+   higher-specificity `animation` shorthand fully replaces a lower-specificity one
+   rather than merging, so splitting these across two rules silently drops the rise
+   (and its opacity: 0 -> 1) while the pulse keeps running invisibly at opacity: 0. */
+.auth-loader .auth-logo {
+  opacity: 0;
+  animation: auth-rise .55s cubic-bezier(.4,0,.2,1) .03s forwards, auth-logo-pulse 1.8s ease-in-out infinite;
+}
+@keyframes auth-logo-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.auth-loader h2 { font-size: 16px; font-weight: 600; margin-top: 26px; }
+.auth-msg { font-size: 13px; color: var(--ak-text-dim); margin-top: 8px; min-height: 19px; transition: opacity .3s; }
+.auth-dots { display: inline-flex; gap: 4px; margin-top: 16px; }
+.auth-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ak-text-dim); animation: auth-blink 1.2s infinite; }
+.auth-dots i:nth-child(2) { animation-delay: .2s; }
+.auth-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes auth-blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; background: var(--ak-accent); } }
+
+.auth-check-wrap {
+  width: 76px; height: 76px; border-radius: 50%; background: rgba(52, 211, 153, .14);
+  display: flex; align-items: center; justify-content: center; animation: auth-pop .4s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes auth-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.auth-check-wrap svg {
+  stroke: var(--ak-success); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 40; stroke-dashoffset: 40; animation: auth-draw .5s .15s ease forwards;
+}
+@keyframes auth-draw { to { stroke-dashoffset: 0; } }
+
+.auth-error-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 0 6px; }
+.auth-error-state h2 { font-size: 16px; font-weight: 600; margin-top: 16px; }
+.auth-error-state p { font-size: 13px; color: var(--ak-text-dim); margin-top: 8px; line-height: 1.5; }
+
+.auth-error-icon-wrap {
+  /* A translucent tint (matching .auth-check-wrap's own rgba(52,211,153,.14) pattern),
+     not the solid --danger-bg used for banners/pills â€” a solid fill here reads as much
+     more alarming/heavy than the subtle badge the design calls for. */
+  width: 64px; height: 64px; border-radius: 50%; background: rgba(248, 113, 113, .12);
+  display: flex; align-items: center; justify-content: center;
+}
+.auth-error-icon-wrap svg { width: 28px; height: 28px; stroke: var(--ak-danger); }
+/* auth-pop already carries its own opacity 0 -> 1, so this fully replaces (by source
+   order, at equal specificity) the generic `.auth-error-state > *:nth-child(1)` rise
+   rather than needing to merge with it â€” the icon pops in on its own, siblings rise. */
+.auth-error-state > .auth-error-icon-wrap {
+  opacity: 0;
+  animation: auth-pop .35s cubic-bezier(.2,.8,.2,1) .03s forwards;
+}
+
+.auth-error-actions { display: flex; flex-direction: column; width: 100%; margin-top: 22px; }
+.auth-btn-ghost { background: transparent; border-color: transparent; color: var(--ak-text-dim); font-weight: 500; }
+.auth-btn-ghost:hover { background: var(--ak-surface-hover); color: var(--ak-text); }
+.auth-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.auth-btn-spinning svg { animation: auth-spin .7s linear infinite; }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-glow::before, .auth-glow::after,
+  .auth-card > *,
+  .auth-loader > *, .auth-error-state > *,
+  .auth-loader .auth-logo, .auth-dots i, .auth-check-wrap, .auth-check-wrap svg,
+  .auth-error-icon-wrap, .auth-btn-spinning svg,
+  .auth-msg { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+}
