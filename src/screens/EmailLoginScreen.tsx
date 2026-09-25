@@ -24,6 +24,15 @@ export default function EmailLoginScreen() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const errorMessage = (err: unknown, fallback: string): string => {
+    const code = authErrorCode(err);
+    if (code === 'invalid-credentials') return t.error_invalid_credentials;
+    if (code === 'password-rejected') return t.error_password_rejected;
+    if (code === 'too-many-attempts') return t.error_too_many_attempts;
+    if (code === 'network') return t.error_network;
+    return fallback;
+  };
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -36,8 +45,8 @@ export default function EmailLoginScreen() {
       }
       await storePasswordCredential(email, password);
       navigate('app');
-    } catch {
-      setError(t.error_invalid_credentials);
+    } catch (err) {
+      setError(errorMessage(err, t.error_generic));
     } finally {
       setSubmitting(false);
     }
@@ -50,8 +59,8 @@ export default function EmailLoginScreen() {
     try {
       await adapter.resetPassword(email);
       setMode('forgot-confirm');
-    } catch {
-      setError(t.error_generic);
+    } catch (err) {
+      setError(errorMessage(err, t.error_generic));
     } finally {
       setSubmitting(false);
     }
@@ -70,7 +79,7 @@ export default function EmailLoginScreen() {
       await storePasswordCredential(email, newPassword);
       setMode('forgot-done');
     } catch (err) {
-      setError(authErrorCode(err) === 'password-rejected' ? t.error_password_rejected : t.error_code_invalid);
+      setError(errorMessage(err, t.error_code_invalid));
     } finally {
       setSubmitting(false);
     }

@@ -80,11 +80,27 @@ describe('createCognitoAdapter', () => {
     await expect(signIn('user@example.com', 'pw')).rejects.toThrow('Unsupported sign-in step');
   });
 
-  it('signIn rethrows credential failures', async () => {
-    amplifyAuth.signIn.mockRejectedValueOnce(
-      Object.assign(new Error('bad password'), { name: 'NotAuthorizedException' })
-    );
-    await expect(signIn('user@example.com', 'pw')).rejects.toThrow('bad password');
+  it.each([
+    ['NotAuthorizedException', 'Incorrect username or password.', 'invalid-credentials'],
+    ['UserNotFoundException', 'User does not exist.', 'invalid-credentials'],
+    ['EmptySignInUsername', 'username is required to signIn', 'invalid-credentials'],
+    ['EmptySignInPassword', 'password is required to signIn', 'invalid-credentials'],
+    ['NotAuthorizedException', 'Password attempts exceeded', 'too-many-attempts'],
+    ['TooManyRequestsException', 'Too many requests', 'too-many-attempts'],
+    ['NetworkError', 'A network error has occurred.', 'network'],
+  ])('signIn maps %s (%s) to the %s AuthError code', async (name, message, code) => {
+    amplifyAuth.signIn.mockRejectedValueOnce(Object.assign(new Error(message), { name }));
+    const err = await signIn('user@example.com', 'pw').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AuthError);
+    expect(authErrorCode(err)).toBe(code);
+  });
+
+  it('signIn rethrows unrecognised failures unchanged so they are not reported as a wrong password', async () => {
+    const original = Object.assign(new Error('boom'), { name: 'InternalErrorException' });
+    amplifyAuth.signIn.mockRejectedValueOnce(original);
+    const err = await signIn('user@example.com', 'pw').catch((e: unknown) => e);
+    expect(err).toBe(original);
+    expect(authErrorCode(err)).toBe('unknown');
   });
 
   it('signUp forwards name/email/password with email/name as user attributes', async () => {
@@ -209,6 +225,27 @@ describe('createCognitoAdapter', () => {
     amplifyAuth.confirmResetPassword.mockRejectedValueOnce(Object.assign(new Error('weak'), { name: 'InvalidPasswordException' }));
     const err = await confirmResetPassword('user@example.com', '123456', 'newpw').catch((e: unknown) => e);
     expect(authErrorCode(err)).toBe('password-rejected');
+  });
+
+  it.each([
+    ['LimitExceededException', 'too-many-attempts'],
+    ['NetworkError', 'network'],
+  ])('resetPassword maps %s to the %s AuthError code', async (name, code) => {
+    amplifyAuth.resetPassword.mockRejectedValueOnce(Object.assign(new Error('failed'), { name }));
+    const err = await resetPassword('user@example.com').catch((e: unknown) => e);
+    expect(authErrorCode(err)).toBe(code);
+  });
+
+  it('resetPassword rethrows unrecognised failures unchanged', async () => {
+    const original = Object.assign(new Error('boom'), { name: 'InternalErrorException' });
+    amplifyAuth.resetPassword.mockRejectedValueOnce(original);
+    await expect(resetPassword('user@example.com')).rejects.toBe(original);
+  });
+
+  it('confirmResetPassword maps LimitExceededException to too-many-attempts', async () => {
+    amplifyAuth.confirmResetPassword.mockRejectedValueOnce(Object.assign(new Error('limit'), { name: 'LimitExceededException' }));
+    const err = await confirmResetPassword('user@example.com', '123456', 'newpw').catch((e: unknown) => e);
+    expect(authErrorCode(err)).toBe('too-many-attempts');
   });
 
   it('confirmResetPassword rethrows a wrong code unchanged', async () => {

@@ -11,7 +11,14 @@ export interface UserAttributes {
   name: string;
 }
 
-export type AuthErrorCode = 'email-taken' | 'password-rejected' | 'email-linked-provider' | 'unknown';
+export type AuthErrorCode =
+  | 'email-taken'
+  | 'password-rejected'
+  | 'email-linked-provider'
+  | 'invalid-credentials'
+  | 'too-many-attempts'
+  | 'network'
+  | 'unknown';
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;

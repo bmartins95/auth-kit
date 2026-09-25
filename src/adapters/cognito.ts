@@ -28,7 +28,21 @@ function toAuthError(err: unknown): unknown {
   if (name === 'UserLambdaValidationException' && err instanceof Error && err.message.includes('linked-to-provider')) {
     return new AuthError('email-linked-provider');
   }
+  if (name === 'TooManyRequestsException' || name === 'LimitExceededException') return new AuthError('too-many-attempts');
+  if (name === 'NetworkError') return new AuthError('network');
   return err;
+}
+
+const INVALID_CREDENTIALS = new Set(['NotAuthorizedException', 'UserNotFoundException', 'EmptySignInUsername', 'EmptySignInPassword']);
+
+function toSignInError(err: unknown): unknown {
+  // Cognito's own lockout after repeated wrong passwords is also a NotAuthorizedException;
+  // only the message tells it apart, and the correct password keeps failing until it lifts.
+  if (errorName(err) === 'NotAuthorizedException' && err instanceof Error && err.message.includes('Password attempts exceeded')) {
+    return new AuthError('too-many-attempts');
+  }
+  if (INVALID_CREDENTIALS.has(errorName(err))) return new AuthError('invalid-credentials');
+  return toAuthError(err);
 }
 
 async function signIn(email: string, password: string): Promise<SignInOutcome> {
@@ -43,7 +57,7 @@ async function signIn(email: string, password: string): Promise<SignInOutcome> {
     throw new Error(`Unsupported sign-in step: ${result.nextStep.signInStep}`);
   } catch (err) {
     if (errorName(err) === 'UserNotConfirmedException') return 'confirm-signup';
-    throw err;
+    throw toSignInError(err);
   }
 }
 
@@ -98,7 +112,11 @@ export function createCognitoAdapter(): AuthAdapter {
       await amplifyResendSignUpCode({ username: email });
     },
     resetPassword: async email => {
-      await amplifyResetPassword({ username: email });
+      try {
+        await amplifyResetPassword({ username: email });
+      } catch (err) {
+        throw toAuthError(err);
+      }
     },
     signInWithRedirect: async provider => {
       await amplifySignInWithRedirect({ provider });
