@@ -36,16 +36,64 @@ describe('EmailLoginScreen', () => {
     await vi.waitFor(() => expect(window.location.href).toBe(originalHref));
   });
 
-  it('shows a specific error and preserves the email on wrong password', async () => {
+  it('shows the wrong-credentials message and preserves the email on wrong password', async () => {
     const { signIn } = adapter;
-    vi.mocked(signIn).mockRejectedValueOnce(new Error('NotAuthorizedException'));
+    vi.mocked(signIn).mockRejectedValueOnce(new AuthError('invalid-credentials'));
     renderScreen();
     fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toBe('E-mail ou senha incorretos.');
     expect((screen.getByLabelText(/e-mail/i) as HTMLInputElement).value).toBe('user@example.com');
     expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['too-many-attempts' as const, 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'],
+    ['network' as const, 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'],
+  ])('shows a distinct message instead of wrong password when sign-in fails with %s', async (code, message) => {
+    const { signIn } = adapter;
+    vi.mocked(signIn).mockRejectedValueOnce(new AuthError(code));
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'Correct1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('shows a generic error, not wrong password, when sign-in fails for an unrecognised reason', async () => {
+    const { signIn } = adapter;
+    vi.mocked(signIn).mockRejectedValueOnce(new Error('InternalErrorException'));
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'Correct1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Algo deu errado. Tente novamente.');
+  });
+
+  it('shows the too-many-attempts message when requesting reset codes is throttled', async () => {
+    const { resetPassword } = adapter;
+    vi.mocked(resetPassword).mockRejectedValueOnce(new AuthError('too-many-attempts'));
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
+  });
+
+  it('shows the too-many-attempts message when confirming a reset is throttled', async () => {
+    const { confirmResetPassword } = adapter;
+    vi.mocked(confirmResetPassword).mockRejectedValueOnce(new AuthError('too-many-attempts'));
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByLabelText(/código/i);
+    fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'NewPassword1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
   });
 
   it('requests a reset code, then confirms a new password', async () => {

@@ -27,10 +27,12 @@ export interface AuthStrings {
   error_email_taken: string;
   error_generic: string;
   error_invalid_credentials: string;
+  error_network: string;
   error_password_mismatch: string;
   error_password_rejected: string;
   error_password_short: string;
   error_required_field: string;
+  error_too_many_attempts: string;
   facebook: string;
   failed: string;
   field_confirm_password: string;
