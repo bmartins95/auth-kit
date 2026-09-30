@@ -27,11 +27,18 @@ const renderLogo = (size: number) => <span data-testid="logo" data-size={size} /
 interface TestKitProps {
   children: ReactNode;
   locale?: AuthLocale;
+  socialSignIn?: boolean;
+  wordmark?: boolean;
 }
 
-export function TestKit({ children, locale = 'pt-BR' }: TestKitProps) {
+const renderWordmark = () => <span data-testid="wordmark" />;
+
+export function TestKit({ children, locale = 'pt-BR', socialSignIn, wordmark = false }: TestKitProps) {
   return (
-    <AuthKitProvider adapter={adapter} navigate={navigateMock} renderLogo={renderLogo} legalLinks={legalLinks} locale={locale}>
+    <AuthKitProvider
+      adapter={adapter} navigate={navigateMock} appName="Datum" renderLogo={renderLogo}
+      renderWordmark={wordmark ? renderWordmark : undefined} legalLinks={legalLinks} locale={locale} socialSignIn={socialSignIn}
+    >
       {children}
     </AuthKitProvider>
   );

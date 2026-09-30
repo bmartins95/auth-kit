@@ -14,6 +14,8 @@ const frFR: AuthStrings = {
   bootstrap_title: 'Préparation de votre portefeuille',
   callback_message: 'Vérification de votre accès…',
   callback_return: 'Retour à la connexion',
+  callback_return_app: 'Revenir à {app}',
+  callback_stuck: 'Bloqué ici ?',
   callback_title: 'Authentification',
   confirm_code_label: 'Code',
   confirm_resend: 'Renvoyer le code',

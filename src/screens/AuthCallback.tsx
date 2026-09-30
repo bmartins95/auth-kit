@@ -9,10 +9,18 @@ import { useAuthKit } from '../AuthKitProvider';
 // animation off mid-fade and read as a flicker. A short minimum visible time lets each
 // stage actually settle before the next one takes over.
 const MIN_VISIBLE_MS = 400;
+// In an installed iOS app the OAuth round-trip can land in Safari instead, leaving this screen waiting.
+export const STUCK_AFTER_MS = 8000;
 
 export default function AuthCallback() {
-  const { t, adapter, navigate } = useAuthKit();
+  const { t, adapter, navigate, appName } = useAuthKit();
   const [failed, setFailed] = useState(false);
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setStuck(true), STUCK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +71,14 @@ export default function AuthCallback() {
     <AuthShell>
       <AuthCard>
         <LoadingState title={t.callback_title} messages={[t.callback_message]} />
+        {stuck && (
+          <p className="auth-foot auth-stuck">
+            {t.callback_stuck}{' '}
+            <button type="button" className="auth-link" onClick={() => navigate('app')}>
+              {t.callback_return_app.replace('{app}', appName)}
+            </button>
+          </p>
+        )}
       </AuthCard>
     </AuthShell>
   );

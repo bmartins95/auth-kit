@@ -14,6 +14,8 @@ const hiIN: AuthStrings = {
   bootstrap_title: 'आपका वॉलेट तैयार किया जा रहा है',
   callback_message: 'आपकी पहुँच सत्यापित की जा रही है…',
   callback_return: 'साइन इन पर वापस जाएं',
+  callback_return_app: '{app} पर वापस जाएँ',
+  callback_stuck: 'यहाँ अटक गए?',
   callback_title: 'प्रमाणीकरण हो रहा है',
   confirm_code_label: 'कोड',
   confirm_resend: 'कोड फिर से भेजें',

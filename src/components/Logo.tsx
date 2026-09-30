@@ -5,5 +5,5 @@ interface LogoProps {
 }
 
 export default function Logo({ size }: LogoProps) {
-  return <>{useAuthKit().renderLogo(size)}</>;
+  return <span className="auth-logo-wrap">{useAuthKit().renderLogo(size)}</span>;
 }

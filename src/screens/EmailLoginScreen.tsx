@@ -3,6 +3,7 @@ import AuthShell from '../components/AuthShell';
 import AuthCard from '../components/AuthCard';
 import Logo from '../components/Logo';
 import AuthField from '../components/AuthField';
+import CodeField from '../components/CodeField';
 import PasswordField from '../components/PasswordField';
 import PasswordRequirements from '../components/PasswordRequirements';
 import ConfirmSignUpCard from '../components/ConfirmSignUpCard';
@@ -137,7 +138,7 @@ export default function EmailLoginScreen() {
             <p>{t.forgot_subtitle}</p>
           </div>
           <form onSubmit={handleForgotConfirm} noValidate>
-            <AuthField label={t.forgot_code_label} value={code} onChange={setCode} />
+            <CodeField label={t.forgot_code_label} value={code} onChange={setCode} />
             <PasswordField
               label={t.forgot_new_password_label}
               value={newPassword}

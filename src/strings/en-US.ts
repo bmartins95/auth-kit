@@ -14,6 +14,8 @@ const enUS: AuthStrings = {
   bootstrap_title: 'Preparing your wallet',
   callback_message: 'Verifying your access…',
   callback_return: 'Back to sign in',
+  callback_return_app: 'Return to {app}',
+  callback_stuck: 'Stuck here?',
   callback_title: 'Authenticating',
   confirm_code_label: 'Code',
   confirm_resend: 'Resend code',

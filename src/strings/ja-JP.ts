@@ -14,6 +14,8 @@ const jaJP: AuthStrings = {
   bootstrap_title: 'ウォレットを準備しています',
   callback_message: 'アクセスを確認しています…',
   callback_return: 'ログイン画面に戻る',
+  callback_return_app: '{app} に戻る',
+  callback_stuck: '進まない場合は',
   callback_title: '認証中',
   confirm_code_label: 'コード',
   confirm_resend: 'コードを再送信',

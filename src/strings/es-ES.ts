@@ -14,6 +14,8 @@ const esES: AuthStrings = {
   bootstrap_title: 'Preparando tu cartera',
   callback_message: 'Verificando tu acceso…',
   callback_return: 'Volver al inicio de sesión',
+  callback_return_app: 'Volver a {app}',
+  callback_stuck: '¿Se quedó aquí?',
   callback_title: 'Autenticando',
   confirm_code_label: 'Código',
   confirm_resend: 'Reenviar código',
