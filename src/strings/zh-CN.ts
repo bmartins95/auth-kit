@@ -24,6 +24,7 @@ const zhCN: AuthStrings = {
   confirm_subtitle: '我们已向您的邮箱发送了验证码。',
   confirm_title: '确认您的邮箱',
   create_account: '创建账户',
+  divider_or: '或',
   email: '使用邮箱继续',
   error_code_invalid: '验证码无效或已过期。',
   error_email_invalid: '请输入有效的邮箱地址。',

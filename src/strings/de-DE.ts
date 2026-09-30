@@ -24,6 +24,7 @@ const deDE: AuthStrings = {
   confirm_subtitle: 'Wir haben einen Code an deine E-Mail-Adresse gesendet.',
   confirm_title: 'Bestätige deine E-Mail-Adresse',
   create_account: 'Konto erstellen',
+  divider_or: 'oder',
   email: 'Weiter mit E-Mail',
   error_code_invalid: 'Ungültiger oder abgelaufener Code.',
   error_email_invalid: 'Gib eine gültige E-Mail-Adresse ein.',

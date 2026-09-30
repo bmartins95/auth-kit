@@ -1,6 +1,6 @@
 {
   "name": "@bmartins95/auth-kit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Brandable React auth flow kit with pluggable auth-backend adapters",
   "type": "module",
   "repository": {

@@ -24,6 +24,7 @@ const ruRU: AuthStrings = {
   confirm_subtitle: 'Мы отправили код на ваш email.',
   confirm_title: 'Подтвердите свой email',
   create_account: 'Создать аккаунт',
+  divider_or: 'или',
   email: 'Продолжить с email',
   error_code_invalid: 'Неверный или истёкший код.',
   error_email_invalid: 'Введите действительный email.',

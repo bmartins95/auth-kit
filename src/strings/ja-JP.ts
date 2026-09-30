@@ -24,6 +24,7 @@ const jaJP: AuthStrings = {
   confirm_subtitle: 'メールアドレスにコードを送信しました。',
   confirm_title: 'メールアドレスを確認',
   create_account: 'アカウントを作成',
+  divider_or: 'または',
   email: 'メールで続ける',
   error_code_invalid: 'コードが無効または期限切れです。',
   error_email_invalid: '有効なメールアドレスを入力してください。',

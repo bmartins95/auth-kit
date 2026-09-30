@@ -24,6 +24,7 @@ const ptBR: AuthStrings = {
   confirm_subtitle: 'Enviamos um código para o seu e-mail.',
   confirm_title: 'Confirme seu e-mail',
   create_account: 'Criar conta',
+  divider_or: 'ou',
   email: 'Continuar com e-mail',
   error_code_invalid: 'Código inválido ou expirado.',
   error_email_invalid: 'Informe um e-mail válido.',

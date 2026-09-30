@@ -24,6 +24,7 @@ const arSA: AuthStrings = {
   confirm_subtitle: 'أرسلنا رمزًا إلى بريدك الإلكتروني.',
   confirm_title: 'تأكيد بريدك الإلكتروني',
   create_account: 'إنشاء حساب',
+  divider_or: 'أو',
   email: 'المتابعة بالبريد الإلكتروني',
   error_code_invalid: 'الرمز غير صالح أو منتهي الصلاحية.',
   error_email_invalid: 'أدخل بريدًا إلكترونيًا صالحًا.',
