@@ -12,6 +12,8 @@ export interface AuthStrings {
   bootstrap_title: string;
   callback_message: string;
   callback_return: string;
+  callback_return_app: string;
+  callback_stuck: string;
   callback_title: string;
   confirm_code_label: string;
   confirm_resend: string;

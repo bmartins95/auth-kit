@@ -14,6 +14,8 @@ const ptBR: AuthStrings = {
   bootstrap_title: 'Preparando sua carteira',
   callback_message: 'Validando seu acesso…',
   callback_return: 'Voltar para o login',
+  callback_return_app: 'Voltar ao {app}',
+  callback_stuck: 'Travou aqui?',
   callback_title: 'Autenticando',
   confirm_code_label: 'Código',
   confirm_resend: 'Reenviar código',

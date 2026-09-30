@@ -14,6 +14,8 @@ const zhCN: AuthStrings = {
   bootstrap_title: '正在准备您的钱包',
   callback_message: '正在验证您的访问权限…',
   callback_return: '返回登录',
+  callback_return_app: '返回 {app}',
+  callback_stuck: '卡在这里了？',
   callback_title: '正在验证',
   confirm_code_label: '验证码',
   confirm_resend: '重新发送验证码',

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Logo from './Logo';
-import AuthField from './AuthField';
+import CodeField from './CodeField';
 import { useAuthKit } from '../AuthKitProvider';
 
 const RESEND_COOLDOWN_S = 30;
@@ -67,7 +67,7 @@ export default function ConfirmSignUpCard({ email, onConfirmed, resendOnMount = 
         <p>{t.confirm_subtitle}</p>
       </div>
       <form onSubmit={handleConfirm} noValidate>
-        <AuthField label={t.confirm_code_label} value={code} onChange={setCode} />
+        <CodeField label={t.confirm_code_label} value={code} onChange={setCode} />
         {error && <p className="auth-field-error" role="alert">{error}</p>}
         <button type="submit" className="auth-btn auth-btn-primary" disabled={submitting}>
           {t.confirm_submit}

@@ -14,6 +14,7 @@ function renderWith(locale: AuthLocale, strings?: { back?: string }) {
     <AuthKitProvider
       adapter={adapter}
       navigate={navigateMock}
+      appName="Datum"
       renderLogo={() => null}
       legalLinks={{ terms: '/t', privacy: '/p' }}
       locale={locale}

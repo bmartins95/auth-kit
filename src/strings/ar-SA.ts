@@ -14,6 +14,8 @@ const arSA: AuthStrings = {
   bootstrap_title: 'جارٍ تجهيز محفظتك',
   callback_message: 'جارٍ التحقق من وصولك…',
   callback_return: 'العودة لتسجيل الدخول',
+  callback_return_app: 'العودة إلى {app}',
+  callback_stuck: 'توقفت هنا؟',
   callback_title: 'جارٍ التحقق',
   confirm_code_label: 'الرمز',
   confirm_resend: 'إعادة إرسال الرمز',

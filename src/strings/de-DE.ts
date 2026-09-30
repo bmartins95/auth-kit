@@ -14,6 +14,8 @@ const deDE: AuthStrings = {
   bootstrap_title: 'Dein Portfolio wird vorbereitet',
   callback_message: 'Zugriff wird überprüft…',
   callback_return: 'Zurück zur Anmeldung',
+  callback_return_app: 'Zurück zu {app}',
+  callback_stuck: 'Hängt es hier?',
   callback_title: 'Authentifizierung',
   confirm_code_label: 'Code',
   confirm_resend: 'Code erneut senden',

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import AuthCallback from './AuthCallback';
+import AuthCallback, { STUCK_AFTER_MS } from './AuthCallback';
 import { TestKit, adapter, navigateMock } from '../test/kit';
 import type { RedirectResult } from '../adapter';
 
@@ -25,6 +25,21 @@ describe('AuthCallback', () => {
   it('shows the branded loading state while the exchange is in progress', () => {
     renderCallback();
     expect(screen.getByText(/autenticando/i)).toBeTruthy();
+  });
+
+  it('offers a way back into the app once the sign-in seems stuck', () => {
+    vi.useFakeTimers();
+    try {
+      renderCallback();
+      act(() => { vi.advanceTimersByTime(STUCK_AFTER_MS - 1); });
+      expect(screen.queryByText(/travou aqui\?/i)).toBeNull();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(screen.getByText(/travou aqui\?/i)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Voltar ao Datum' }));
+      expect(navigateMock).toHaveBeenCalledWith('app');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('navigates into the app when the redirect sign-in succeeds', async () => {

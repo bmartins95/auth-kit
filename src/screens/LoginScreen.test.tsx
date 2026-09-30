@@ -3,9 +3,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import LoginScreen, { type LoginIntent } from './LoginScreen';
 import { TestKit, adapter, navigateMock } from '../test/kit';
 
-function renderScreen(intent?: LoginIntent) {
+function renderScreen(intent?: LoginIntent, kit: { socialSignIn?: boolean; wordmark?: boolean } = {}) {
   render(
-    <TestKit>
+    <TestKit {...kit}>
       <LoginScreen intent={intent} />
     </TestKit>
   );
@@ -77,9 +77,37 @@ describe('LoginScreen', () => {
     expect(screen.getByRole('link', { name: /privacidade/i }).getAttribute('href')).toBe('/privacy');
   });
 
-  it('navigates home when the back button is clicked', () => {
+  it('navigates home from the desktop back button and the phone brand bar', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: /início/i }));
-    expect(navigateMock).toHaveBeenCalledWith('home');
+    const [back, brand] = screen.getAllByRole('button', { name: /início/i });
+    expect(back.className).toContain('auth-back-home');
+    expect(brand.className).toBe('auth-brandbar');
+    fireEvent.click(back);
+    fireEvent.click(brand);
+    expect(navigateMock).toHaveBeenCalledTimes(2);
+    expect(navigateMock).toHaveBeenNthCalledWith(2, 'home');
+  });
+
+  it('shows the app wordmark beside the logo in the brand bar', () => {
+    renderScreen(undefined, { wordmark: true });
+    const brand = screen.getAllByRole('button', { name: /início/i })[1];
+    expect(brand.querySelector('[data-testid="logo"]')?.getAttribute('data-size')).toBe('30');
+    expect(brand.querySelector('[data-testid="wordmark"]')).toBeTruthy();
+  });
+
+  it('hides Google and Facebook where social sign-in is blocked, keeping e-mail', () => {
+    renderScreen(undefined, { socialSignIn: false });
+    expect(screen.queryByRole('button', { name: /google/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /facebook/i })).toBeNull();
+    expect(screen.queryByText('ou')).toBeNull();
+    expect(screen.getByRole('button', { name: /e-mail/i })).toBeTruthy();
+  });
+
+  it('offers creating an account from the phone layout', () => {
+    renderScreen();
+    const foot = screen.getByText(/não tem conta\?/i);
+    expect(foot.className).toContain('auth-phone-only');
+    fireEvent.click(screen.getByText('Criar conta'));
+    expect(navigateMock).toHaveBeenCalledWith('signup');
   });
 });

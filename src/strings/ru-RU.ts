@@ -14,6 +14,8 @@ const ruRU: AuthStrings = {
   bootstrap_title: 'Подготавливаем ваш кошелёк',
   callback_message: 'Проверяем ваш доступ…',
   callback_return: 'Вернуться к входу',
+  callback_return_app: 'Вернуться в {app}',
+  callback_stuck: 'Застряли здесь?',
   callback_title: 'Аутентификация',
   confirm_code_label: 'Код',
   confirm_resend: 'Отправить код повторно',

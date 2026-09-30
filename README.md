@@ -50,9 +50,12 @@ function AuthSetup({ children }: { children: React.ReactNode }) {
     <AuthKitProvider
       adapter={authAdapter}
       navigate={goTo}
+      appName="Acme"
       renderLogo={renderLogo}
+      renderWordmark={renderWordmark} // optional
       legalLinks={{ terms: '/terms', privacy: '/privacy' }}
       locale="en-US"
+      socialSignIn={!insideWalletBrowser} // optional, defaults to true
     >
       {children}
     </AuthKitProvider>
@@ -60,7 +63,10 @@ function AuthSetup({ children }: { children: React.ReactNode }) {
 }
 ```
 
-Keep `navigate`, `renderLogo`, `legalLinks` and `strings` referentially stable (module constants or `useCallback`/`useMemo`), since the provider memoises on them.
+- `appName` fills "Return to {app}" on `AuthCallback`, which appears after 8s in case the OAuth round-trip landed somewhere else (for example Safari instead of an installed iOS web app).
+- `socialSignIn={false}` hides the Google/Facebook buttons, e.g. inside an embedded browser where the providers block sign-in.
+
+Keep `navigate`, `renderLogo`, `renderWordmark`, `legalLinks` and `strings` referentially stable (module constants or `useCallback`/`useMemo`), since the provider memoises on them.
 
 Then route to the screens:
 
@@ -76,13 +82,24 @@ Route guards are router-specific, so they live in the app. Call `authAdapter.isA
 
 ### Logo
 
-`renderLogo(size)` is called with 60 (cards) and 76 (loaders). Give the root element the class `auth-logo` to get the loader's pulse animation.
+`renderLogo(size)` is called with 60 (cards), 76 (loaders) and 30 (the phone brand bar). Give the root element the class `auth-logo` to get the loader's pulse animation. `renderWordmark()` is optional and shows beside the logo in the phone brand bar.
+
+### Phone layout
+
+Below 820px the screens drop the card and become one full-height column:
+- the login screen gets a brand bar (logo and wordmark) that goes home;
+- the other screens get a 44px chevron back button;
+- titles are left-aligned; buttons are 52px and inputs 48px with 16px text (so iOS doesn't zoom);
+- the eye toggle is 44px and the password rules sit in two columns;
+- code fields draw six boxes over one `autocomplete="one-time-code"` input, so the OS can autofill the code.
+
+Desktop is unchanged. Set `--ak-font-display` to give the phone titles and code boxes a display font.
 
 ### Theme tokens
 
 `styles.css` reads these custom properties, defaulting to a teal light/dark palette via `prefers-color-scheme`:
 
-`--ak-accent` `--ak-accent-dim` `--ak-accent-strong` `--ak-border` `--ak-border-soft` `--ak-surface` `--ak-surface-2` `--ak-surface-hover` `--ak-text` `--ak-text-muted` `--ak-text-dim` `--ak-danger` `--ak-success`
+`--ak-accent` `--ak-accent-dim` `--ak-accent-strong` `--ak-border` `--ak-border-soft` `--ak-surface` `--ak-surface-2` `--ak-surface-hover` `--ak-text` `--ak-text-muted` `--ak-text-dim` `--ak-danger` `--ak-success`, and optionally `--ak-font-display`
 
 Override them on `:root` (the defaults have zero specificity), e.g. map them to your own theme variables:
 
@@ -95,9 +112,9 @@ Override them on `:root` (the defaults have zero specificity), e.g. map them to 
 
 ### Strings
 
-Bundled locales: `pt-BR` `en-US` `es-ES` `fr-FR` `de-DE` `zh-CN` `ja-JP` `ar-SA` `hi-IN` `ru-RU`. Pass `strings={{ welcome: 'Welcome to Acme' }}` to override any key; `confirm_resend_wait` must keep the `{seconds}` placeholder.
+Bundled locales: `pt-BR` `en-US` `es-ES` `fr-FR` `de-DE` `zh-CN` `ja-JP` `ar-SA` `hi-IN` `ru-RU`. Pass `strings={{ welcome: 'Welcome to Acme' }}` to override any key; `confirm_resend_wait` must keep the `{seconds}` placeholder and `callback_return_app` the `{app}` placeholder.
 
-Keys: `back` `back_home` `bootstrap_error_message` `bootstrap_error_title` `bootstrap_exit` `bootstrap_msg1`–`bootstrap_msg4` `bootstrap_retry` `bootstrap_retrying` `bootstrap_title` `callback_message` `callback_return` `callback_title` `confirm_code_label` `confirm_resend` `confirm_resend_wait` `confirm_submit` `confirm_subtitle` `confirm_title` `create_account` `email` `error_code_invalid` `error_email_invalid` `error_email_linked_provider` `error_email_taken` `error_generic` `error_invalid_credentials` `error_network` `error_password_mismatch` `error_password_rejected` `error_password_short` `error_required_field` `error_too_many_attempts` `facebook` `failed` `field_confirm_password` `field_email` `field_name` `field_password` `forgot_code_label` `forgot_new_password_label` `forgot_password` `forgot_submit_confirm` `forgot_submit_request` `forgot_subtitle` `forgot_success` `forgot_title` `google` `have_account` `legal_and` `legal_prefix` `login_submit` `login_subtitle` `login_title` `no_account` `password_hide` `password_match` `password_mismatch` `password_rule_length` `password_rule_lowercase` `password_rule_number` `password_rule_special` `password_rule_uppercase` `password_show` `password_strength_fair` `password_strength_good` `password_strength_strong` `password_strength_weak` `privacy_link` `signup_min_password` `signup_submit` `signup_subtitle` `signup_title` `subtitle` `terms_link` `welcome`
+Keys: `back` `back_home` `bootstrap_error_message` `bootstrap_error_title` `bootstrap_exit` `bootstrap_msg1`–`bootstrap_msg4` `bootstrap_retry` `bootstrap_retrying` `bootstrap_title` `callback_message` `callback_return` `callback_return_app` `callback_stuck` `callback_title` `confirm_code_label` `confirm_resend` `confirm_resend_wait` `confirm_submit` `confirm_subtitle` `confirm_title` `create_account` `email` `error_code_invalid` `error_email_invalid` `error_email_linked_provider` `error_email_taken` `error_generic` `error_invalid_credentials` `error_network` `error_password_mismatch` `error_password_rejected` `error_password_short` `error_required_field` `error_too_many_attempts` `facebook` `failed` `field_confirm_password` `field_email` `field_name` `field_password` `forgot_code_label` `forgot_new_password_label` `forgot_password` `forgot_submit_confirm` `forgot_submit_request` `forgot_subtitle` `forgot_success` `forgot_title` `google` `have_account` `legal_and` `legal_prefix` `login_submit` `login_subtitle` `login_title` `no_account` `password_hide` `password_match` `password_mismatch` `password_rule_length` `password_rule_lowercase` `password_rule_number` `password_rule_special` `password_rule_uppercase` `password_show` `password_strength_fair` `password_strength_good` `password_strength_strong` `password_strength_weak` `privacy_link` `signup_min_password` `signup_submit` `signup_subtitle` `signup_title` `subtitle` `terms_link` `welcome`
 
 ## Adapter contract
 
