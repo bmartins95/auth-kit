@@ -22,6 +22,7 @@ export interface AuthStrings {
   confirm_subtitle: string;
   confirm_title: string;
   create_account: string;
+  divider_or: string;
   email: string;
   error_code_invalid: string;
   error_email_invalid: string;

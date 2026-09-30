@@ -23,6 +23,15 @@ describe('LoginScreen', () => {
     expect(screen.getByRole('button', { name: /e-mail/i })).toBeTruthy();
   });
 
+  it('writes the divider in the selected language', () => {
+    render(
+      <TestKit locale="en-US">
+        <LoginScreen />
+      </TestKit>
+    );
+    expect(document.querySelector('.auth-divider')?.textContent).toBe('or');
+  });
+
   it('routes to /login/email when the e-mail button is clicked with signin intent', () => {
     renderScreen();
     fireEvent.click(screen.getByRole('button', { name: /e-mail/i }));
@@ -99,7 +108,7 @@ describe('LoginScreen', () => {
     renderScreen(undefined, { socialSignIn: false });
     expect(screen.queryByRole('button', { name: /google/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /facebook/i })).toBeNull();
-    expect(screen.queryByText('ou')).toBeNull();
+    expect(document.querySelector('.auth-divider')).toBeNull();
     expect(screen.getByRole('button', { name: /e-mail/i })).toBeTruthy();
   });
 

@@ -24,6 +24,7 @@ const hiIN: AuthStrings = {
   confirm_subtitle: 'हमने आपके ईमेल पर एक कोड भेजा है।',
   confirm_title: 'अपना ईमेल पुष्ट करें',
   create_account: 'खाता बनाएं',
+  divider_or: 'या',
   email: 'ईमेल से जारी रखें',
   error_code_invalid: 'कोड अमान्य है या समाप्त हो गया है।',
   error_email_invalid: 'एक मान्य ईमेल पता दर्ज करें।',

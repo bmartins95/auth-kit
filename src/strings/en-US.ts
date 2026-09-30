@@ -24,6 +24,7 @@ const enUS: AuthStrings = {
   confirm_subtitle: 'We sent a code to your email.',
   confirm_title: 'Confirm your email',
   create_account: 'Create account',
+  divider_or: 'or',
   email: 'Continue with email',
   error_code_invalid: 'Invalid or expired code.',
   error_email_invalid: 'Enter a valid email address.',

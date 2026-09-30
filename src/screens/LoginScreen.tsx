@@ -60,7 +60,7 @@ export default function LoginScreen({ intent }: LoginScreenProps) {
           <>
             <ProviderButton provider="google" label={t.google} onClick={() => handleSocial('Google')} />
             <ProviderButton provider="facebook" label={t.facebook} onClick={() => handleSocial('Facebook')} />
-            <div className="auth-divider">ou</div>
+            <div className="auth-divider">{t.divider_or}</div>
           </>
         )}
         <ProviderButton provider="email" label={t.email} onClick={() => navigate(emailTarget)} />
