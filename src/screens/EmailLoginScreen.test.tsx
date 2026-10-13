@@ -96,6 +96,30 @@ describe('EmailLoginScreen', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
   });
 
+  it('tells an email with no password sign-in to use its provider, and offers it', async () => {
+    vi.mocked(adapter.resetPassword).mockRejectedValueOnce(new AuthError('no-password-account'));
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Não há login com senha para este e-mail. Se você se cadastrou com Google ou Facebook, entre por ele.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar com Facebook' }));
+    expect(adapter.signInWithRedirect).toHaveBeenCalledWith('Facebook');
+    expect(screen.getByText('Depois de entrar, você pode adicionar uma senha à sua conta.')).toBeTruthy();
+  });
+
+  it('keeps the social sign-ins off a reset that fails for another reason', async () => {
+    vi.mocked(adapter.resetPassword).mockRejectedValueOnce(new AuthError('too-many-attempts'));
+    renderScreen();
+    fireEvent.click(screen.getByText(/esqueci a senha/i));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Continuar com Facebook' })).toBeNull();
+  });
+
   it('requests a reset code, then confirms a new password', async () => {
     const { resetPassword, confirmResetPassword } = adapter;
     renderScreen();

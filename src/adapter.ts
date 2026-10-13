@@ -15,6 +15,7 @@ export type AuthErrorCode =
   | 'email-taken'
   | 'password-rejected'
   | 'email-linked-provider'
+  | 'no-password-account'
   | 'invalid-credentials'
   | 'too-many-attempts'
   | 'network'

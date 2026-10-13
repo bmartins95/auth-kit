@@ -146,6 +146,38 @@ describe('SignupScreen', () => {
     expect(await screen.findByText(/vinculado a uma conta do Google ou Facebook/i)).toBeTruthy();
   });
 
+  it('offers the social sign-ins and the add-a-password hint when the email is linked to a provider', async () => {
+    vi.mocked(adapter.signUp).mockRejectedValueOnce(new AuthError('email-linked-provider'));
+    renderScreen();
+    fillValidForm();
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar com Google' }));
+    expect(adapter.signInWithRedirect).toHaveBeenCalledWith('Google');
+    expect(screen.getByRole('button', { name: 'Continuar com Facebook' })).toBeTruthy();
+    expect(screen.getByText('Depois de entrar, você pode adicionar uma senha à sua conta.')).toBeTruthy();
+  });
+
+  it('drops the social sign-ins once a later attempt fails for another reason', async () => {
+    vi.mocked(adapter.signUp)
+      .mockRejectedValueOnce(new AuthError('email-linked-provider'))
+      .mockRejectedValueOnce(new AuthError('email-taken'));
+    renderScreen();
+    fillValidForm();
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    await screen.findByRole('button', { name: 'Continuar com Google' });
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Continuar com Google' })).toBeNull());
+  });
+
+  it('shows no social sign-ins for any other signup failure', async () => {
+    vi.mocked(adapter.signUp).mockRejectedValueOnce(new AuthError('email-taken'));
+    renderScreen();
+    fillValidForm();
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Continuar com Google' })).toBeNull();
+  });
+
   it('confirms the code, signs in, and navigates to /wallet', async () => {
     const { confirmSignUp, signIn } = adapter;
     renderScreen();

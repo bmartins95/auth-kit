@@ -115,6 +115,8 @@ export function createCognitoAdapter(): AuthAdapter {
       try {
         await amplifyResetPassword({ username: email });
       } catch (err) {
+        // A Google/Facebook-only account has no password to reset; Cognito answers as if the email were unknown.
+        if (errorName(err) === 'UserNotFoundException') throw new AuthError('no-password-account');
         throw toAuthError(err);
       }
     },
