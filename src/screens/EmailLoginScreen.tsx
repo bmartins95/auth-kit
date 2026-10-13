@@ -7,6 +7,7 @@ import CodeField from '../components/CodeField';
 import PasswordField from '../components/PasswordField';
 import PasswordRequirements from '../components/PasswordRequirements';
 import ConfirmSignUpCard from '../components/ConfirmSignUpCard';
+import FederatedSignInOptions from '../components/FederatedSignInOptions';
 import { storePasswordCredential } from '../credentials';
 import BackButton from '../components/BackButton';
 import { isPasswordValid } from '../passwordPolicy';
@@ -23,6 +24,7 @@ export default function EmailLoginScreen() {
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState('');
+  const [noPassword, setNoPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const errorMessage = (err: unknown, fallback: string): string => {
@@ -31,6 +33,7 @@ export default function EmailLoginScreen() {
     if (code === 'password-rejected') return t.error_password_rejected;
     if (code === 'too-many-attempts') return t.error_too_many_attempts;
     if (code === 'network') return t.error_network;
+    if (code === 'no-password-account') return t.error_no_password_account;
     return fallback;
   };
 
@@ -56,12 +59,14 @@ export default function EmailLoginScreen() {
   const handleForgotRequest = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    setNoPassword(false);
     setSubmitting(true);
     try {
       await adapter.resetPassword(email);
       setMode('forgot-confirm');
     } catch (err) {
       setError(errorMessage(err, t.error_generic));
+      setNoPassword(authErrorCode(err) === 'no-password-account');
     } finally {
       setSubmitting(false);
     }
@@ -122,6 +127,7 @@ export default function EmailLoginScreen() {
               {t.forgot_submit_request}
             </button>
           </form>
+          {noPassword && <FederatedSignInOptions />}
         </AuthCard>
       </AuthShell>
     );

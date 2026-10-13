@@ -236,6 +236,15 @@ describe('createCognitoAdapter', () => {
     expect(authErrorCode(err)).toBe(code);
   });
 
+  it('resetPassword reports an email with no password sign-in, which is how Cognito answers a Google/Facebook-only account', async () => {
+    amplifyAuth.resetPassword.mockRejectedValueOnce(
+      Object.assign(new Error('Username/client id combination not found.'), { name: 'UserNotFoundException' }),
+    );
+    const err = await resetPassword('user@example.com').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AuthError);
+    expect(authErrorCode(err)).toBe('no-password-account');
+  });
+
   it('resetPassword rethrows unrecognised failures unchanged', async () => {
     const original = Object.assign(new Error('boom'), { name: 'InternalErrorException' });
     amplifyAuth.resetPassword.mockRejectedValueOnce(original);

@@ -160,6 +160,8 @@
   transition: transform .1s, background .15s; cursor: pointer;
 }
 .auth-btn + .auth-btn { margin-top: 10px; }
+.auth-federated-options { margin-top: 14px; }
+.auth-federated-hint { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--ak-text-dim); }
 .auth-btn:hover { background: var(--ak-surface-hover); }
 .auth-btn:active { transform: scale(.985); }
 .auth-btn:disabled { cursor: default; opacity: .6; }

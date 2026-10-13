@@ -6,6 +6,7 @@ import AuthField from '../components/AuthField';
 import PasswordField from '../components/PasswordField';
 import PasswordRequirements from '../components/PasswordRequirements';
 import ConfirmSignUpCard from '../components/ConfirmSignUpCard';
+import FederatedSignInOptions from '../components/FederatedSignInOptions';
 import { storePasswordCredential } from '../credentials';
 import BackButton from '../components/BackButton';
 import { isPasswordValid } from '../passwordPolicy';
@@ -23,6 +24,7 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
+  const [linkedToProvider, setLinkedToProvider] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const signUpErrorMessage = (code: AuthErrorCode): string => {
@@ -51,6 +53,7 @@ export default function SignupScreen() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    setLinkedToProvider(false);
     if (!validate()) return;
     setSubmitting(true);
     try {
@@ -60,7 +63,9 @@ export default function SignupScreen() {
       await storePasswordCredential(email, password);
       setStep('confirm');
     } catch (err) {
-      setError(signUpErrorMessage(authErrorCode(err)));
+      const code = authErrorCode(err);
+      setError(signUpErrorMessage(code));
+      setLinkedToProvider(code === 'email-linked-provider');
     } finally {
       setSubmitting(false);
     }
@@ -128,6 +133,7 @@ export default function SignupScreen() {
             {t.signup_submit}
           </button>
         </form>
+        {linkedToProvider && <FederatedSignInOptions />}
         <p className="auth-foot">
           {t.have_account} <a onClick={() => navigate('login-email')}>{t.login_submit}</a>
         </p>

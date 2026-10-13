@@ -31,6 +31,7 @@ export interface AuthStrings {
   error_generic: string;
   error_invalid_credentials: string;
   error_network: string;
+  error_no_password_account: string;
   error_password_mismatch: string;
   error_password_rejected: string;
   error_password_short: string;
@@ -38,6 +39,7 @@ export interface AuthStrings {
   error_too_many_attempts: string;
   facebook: string;
   failed: string;
+  federated_add_password_hint: string;
   field_confirm_password: string;
   field_email: string;
   field_name: string;
