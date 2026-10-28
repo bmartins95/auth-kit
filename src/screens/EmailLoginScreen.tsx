@@ -17,7 +17,7 @@ import { authErrorCode } from '../adapter';
 type Mode = 'login' | 'confirm-signup' | 'forgot-request' | 'forgot-confirm' | 'forgot-done';
 
 export default function EmailLoginScreen() {
-  const { t, adapter, navigate } = useAuthKit();
+  const { t, adapter, navigate, locale } = useAuthKit();
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +62,7 @@ export default function EmailLoginScreen() {
     setNoPassword(false);
     setSubmitting(true);
     try {
-      await adapter.resetPassword(email);
+      await adapter.resetPassword(email, locale);
       setMode('forgot-confirm');
     } catch (err) {
       setError(errorMessage(err, t.error_generic));

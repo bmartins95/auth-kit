@@ -76,9 +76,26 @@ describe('SignupScreen', () => {
     fillValidForm();
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
     await vi.waitFor(() =>
-      expect(signUp).toHaveBeenCalledWith('Bruno', 'bruno@example.com', 'Password123!')
+      expect(signUp).toHaveBeenCalledWith('Bruno', 'bruno@example.com', 'Password123!', 'pt-BR')
     );
     expect(await screen.findByLabelText(/código/i)).toBeTruthy();
+  });
+
+  it('sends the locale the screen shows, so the code email is in the same language', async () => {
+    const { signUp } = adapter;
+    render(
+      <TestKit locale="en-US">
+        <SignupScreen />
+      </TestKit>
+    );
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Bruno' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'bruno@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Password123!' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'Password123!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await vi.waitFor(() =>
+      expect(signUp).toHaveBeenCalledWith('Bruno', 'bruno@example.com', 'Password123!', 'en-US')
+    );
   });
 
   it('shows a specific error when the email is already registered', async () => {
@@ -223,7 +240,7 @@ describe('SignupScreen', () => {
 
     await elapseResendCooldown();
     fireEvent.click(screen.getByText(/^reenviar código$/i));
-    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('bruno@example.com'));
+    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('bruno@example.com', 'pt-BR'));
     expect(await screen.findByText(/reenviar código em \d+s/i)).toBeTruthy();
   });
 
