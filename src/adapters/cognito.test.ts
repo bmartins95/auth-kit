@@ -103,12 +103,12 @@ describe('createCognitoAdapter', () => {
     expect(authErrorCode(err)).toBe('unknown');
   });
 
-  it('signUp forwards name/email/password with email/name as user attributes', async () => {
-    await signUp('Bruno', 'user@example.com', 'pw');
+  it('signUp forwards name/email/password with email/name as user attributes and the locale as client metadata', async () => {
+    await signUp('Bruno', 'user@example.com', 'pw', 'de-DE');
     expect(amplifyAuth.signUp).toHaveBeenCalledWith({
       username: 'user@example.com',
       password: 'pw',
-      options: { userAttributes: { email: 'user@example.com', name: 'Bruno' } },
+      options: { userAttributes: { email: 'user@example.com', name: 'Bruno' }, clientMetadata: { locale: 'de-DE' } },
     });
   });
 
@@ -117,14 +117,20 @@ describe('createCognitoAdapter', () => {
     expect(amplifyAuth.confirmSignUp).toHaveBeenCalledWith({ username: 'user@example.com', confirmationCode: '123456' });
   });
 
-  it('resendSignUpCode forwards email', async () => {
-    await resendSignUpCode('user@example.com');
-    expect(amplifyAuth.resendSignUpCode).toHaveBeenCalledWith({ username: 'user@example.com' });
+  it('resendSignUpCode forwards email and the locale as client metadata', async () => {
+    await resendSignUpCode('user@example.com', 'ar-SA');
+    expect(amplifyAuth.resendSignUpCode).toHaveBeenCalledWith({
+      username: 'user@example.com',
+      options: { clientMetadata: { locale: 'ar-SA' } },
+    });
   });
 
-  it('resetPassword forwards email', async () => {
-    await resetPassword('user@example.com');
-    expect(amplifyAuth.resetPassword).toHaveBeenCalledWith({ username: 'user@example.com' });
+  it('resetPassword forwards email and the locale as client metadata', async () => {
+    await resetPassword('user@example.com', 'en-US');
+    expect(amplifyAuth.resetPassword).toHaveBeenCalledWith({
+      username: 'user@example.com',
+      options: { clientMetadata: { locale: 'en-US' } },
+    });
   });
 
   it('confirmResetPassword forwards email/code/newPassword', async () => {
@@ -202,7 +208,7 @@ describe('createCognitoAdapter', () => {
     ['UserLambdaValidationException', 'PreSignUp failed with error linked-to-provider.', 'email-linked-provider'],
   ])('signUp maps %s to the %s AuthError code', async (name, message, code) => {
     amplifyAuth.signUp.mockRejectedValueOnce(Object.assign(new Error(message), { name }));
-    const err = await signUp('Bruno', 'user@example.com', 'pw').catch((e: unknown) => e);
+    const err = await signUp('Bruno', 'user@example.com', 'pw', 'en-US').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AuthError);
     expect(authErrorCode(err)).toBe(code);
   });
@@ -210,13 +216,13 @@ describe('createCognitoAdapter', () => {
   it('signUp rethrows a Lambda validation failure that is not the linked-provider case unchanged', async () => {
     const original = Object.assign(new Error('PreSignUp failed with error blocked.'), { name: 'UserLambdaValidationException' });
     amplifyAuth.signUp.mockRejectedValueOnce(original);
-    await expect(signUp('Bruno', 'user@example.com', 'pw')).rejects.toBe(original);
+    await expect(signUp('Bruno', 'user@example.com', 'pw', 'en-US')).rejects.toBe(original);
   });
 
   it('signUp rethrows unrecognised failures unchanged so callers treat them as unknown', async () => {
     const original = new Error('network down');
     amplifyAuth.signUp.mockRejectedValueOnce(original);
-    const err = await signUp('Bruno', 'user@example.com', 'pw').catch((e: unknown) => e);
+    const err = await signUp('Bruno', 'user@example.com', 'pw', 'en-US').catch((e: unknown) => e);
     expect(err).toBe(original);
     expect(authErrorCode(err)).toBe('unknown');
   });
@@ -232,7 +238,7 @@ describe('createCognitoAdapter', () => {
     ['NetworkError', 'network'],
   ])('resetPassword maps %s to the %s AuthError code', async (name, code) => {
     amplifyAuth.resetPassword.mockRejectedValueOnce(Object.assign(new Error('failed'), { name }));
-    const err = await resetPassword('user@example.com').catch((e: unknown) => e);
+    const err = await resetPassword('user@example.com', 'en-US').catch((e: unknown) => e);
     expect(authErrorCode(err)).toBe(code);
   });
 
@@ -240,7 +246,7 @@ describe('createCognitoAdapter', () => {
     amplifyAuth.resetPassword.mockRejectedValueOnce(
       Object.assign(new Error('Username/client id combination not found.'), { name: 'UserNotFoundException' }),
     );
-    const err = await resetPassword('user@example.com').catch((e: unknown) => e);
+    const err = await resetPassword('user@example.com', 'en-US').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AuthError);
     expect(authErrorCode(err)).toBe('no-password-account');
   });
@@ -248,7 +254,7 @@ describe('createCognitoAdapter', () => {
   it('resetPassword rethrows unrecognised failures unchanged', async () => {
     const original = Object.assign(new Error('boom'), { name: 'InternalErrorException' });
     amplifyAuth.resetPassword.mockRejectedValueOnce(original);
-    await expect(resetPassword('user@example.com')).rejects.toBe(original);
+    await expect(resetPassword('user@example.com', 'en-US')).rejects.toBe(original);
   });
 
   it('confirmResetPassword maps LimitExceededException to too-many-attempts', async () => {

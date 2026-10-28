@@ -12,7 +12,7 @@ interface ConfirmSignUpCardProps {
 }
 
 export default function ConfirmSignUpCard({ email, onConfirmed, resendOnMount = false }: ConfirmSignUpCardProps) {
-  const { t, adapter } = useAuthKit();
+  const { t, adapter, locale } = useAuthKit();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -31,7 +31,7 @@ export default function ConfirmSignUpCard({ email, onConfirmed, resendOnMount = 
   useEffect(() => {
     if (!resendOnMount || resentOnMountRef.current) return;
     resentOnMountRef.current = true;
-    adapter.resendSignUpCode(email).catch(() => setError(t.error_generic));
+    adapter.resendSignUpCode(email, locale).catch(() => setError(t.error_generic));
   }, [resendOnMount, email, t, adapter]);
 
   const handleConfirm = async (e: FormEvent) => {
@@ -52,7 +52,7 @@ export default function ConfirmSignUpCard({ email, onConfirmed, resendOnMount = 
     if (resendCooldown > 0) return;
     setError('');
     try {
-      await adapter.resendSignUpCode(email);
+      await adapter.resendSignUpCode(email, locale);
       setResendCooldown(RESEND_COOLDOWN_S);
     } catch {
       setError(t.error_generic);

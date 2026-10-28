@@ -1,3 +1,5 @@
+import type { AuthLocale } from './strings';
+
 export type SocialProvider = 'Google' | 'Facebook';
 
 export type SignInOutcome = 'done' | 'confirm-signup';
@@ -37,10 +39,11 @@ export function authErrorCode(err: unknown): AuthErrorCode {
 
 export interface AuthAdapter {
   signIn(email: string, password: string): Promise<SignInOutcome>;
-  signUp(name: string, email: string, password: string): Promise<void>;
+  // `locale` is the language the screen shows, so the email the backend sends can match it.
+  signUp(name: string, email: string, password: string, locale: AuthLocale): Promise<void>;
   confirmSignUp(email: string, code: string): Promise<void>;
-  resendSignUpCode(email: string): Promise<void>;
-  resetPassword(email: string): Promise<void>;
+  resendSignUpCode(email: string, locale: AuthLocale): Promise<void>;
+  resetPassword(email: string, locale: AuthLocale): Promise<void>;
   confirmResetPassword(email: string, code: string, newPassword: string): Promise<void>;
   signInWithRedirect(provider: SocialProvider): Promise<void>;
   signOut(): Promise<SignOutOutcome>;

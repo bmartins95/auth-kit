@@ -23,7 +23,7 @@ export interface AuthKitConfig {
   socialSignIn?: boolean;
 }
 
-interface AuthKitContextValue extends Omit<AuthKitConfig, 'locale' | 'strings' | 'socialSignIn'> {
+interface AuthKitContextValue extends Omit<AuthKitConfig, 'strings' | 'socialSignIn'> {
   t: AuthStrings;
   socialSignIn: boolean;
 }
@@ -39,7 +39,7 @@ export function AuthKitProvider({
 }: AuthKitProviderProps) {
   const value = useMemo<AuthKitContextValue>(
     () => ({
-      adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, socialSignIn,
+      adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, socialSignIn, locale,
       t: { ...AUTH_STRINGS[locale], ...strings },
     }),
     [adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, socialSignIn, locale, strings],

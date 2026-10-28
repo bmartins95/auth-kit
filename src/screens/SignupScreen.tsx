@@ -16,7 +16,7 @@ import { authErrorCode, type AuthErrorCode } from '../adapter';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignupScreen() {
-  const { t, adapter, navigate } = useAuthKit();
+  const { t, adapter, navigate, locale } = useAuthKit();
   const [step, setStep] = useState<'form' | 'confirm'>('form');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -57,7 +57,7 @@ export default function SignupScreen() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      await adapter.signUp(name, email, password);
+      await adapter.signUp(name, email, password, locale);
       // The account now exists server-side with this password even though the email
       // is not yet confirmed — this is the success moment for the save-password offer.
       await storePasswordCredential(email, password);

@@ -126,7 +126,7 @@ describe('EmailLoginScreen', () => {
     fireEvent.click(screen.getByText(/esqueci a senha/i));
     fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
-    await vi.waitFor(() => expect(resetPassword).toHaveBeenCalledWith('user@example.com'));
+    await vi.waitFor(() => expect(resetPassword).toHaveBeenCalledWith('user@example.com', 'pt-BR'));
 
     await screen.findByLabelText(/código/i);
     fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
@@ -203,7 +203,7 @@ describe('EmailLoginScreen', () => {
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
     expect(await screen.findByLabelText(/código/i)).toBeTruthy();
-    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('user@example.com'));
+    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('user@example.com', 'pt-BR'));
     expect(navigateMock).not.toHaveBeenCalled();
   });
 

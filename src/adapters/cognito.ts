@@ -13,6 +13,7 @@ import {
 } from 'aws-amplify/auth';
 import { Hub } from 'aws-amplify/utils';
 import { AuthError, type AuthAdapter, type SignInOutcome, type SignOutOutcome } from '../adapter';
+import type { AuthLocale } from '../strings';
 
 function errorName(err: unknown): string {
   return err instanceof Error ? err.name : '';
@@ -61,9 +62,9 @@ async function signIn(email: string, password: string): Promise<SignInOutcome> {
   }
 }
 
-async function signUp(name: string, email: string, password: string): Promise<void> {
+async function signUp(name: string, email: string, password: string, locale: AuthLocale): Promise<void> {
   try {
-    await amplifySignUp({ username: email, password, options: { userAttributes: { email, name } } });
+    await amplifySignUp({ username: email, password, options: { userAttributes: { email, name }, clientMetadata: { locale } } });
   } catch (err) {
     throw toAuthError(err);
   }
@@ -108,12 +109,12 @@ export function createCognitoAdapter(): AuthAdapter {
     confirmSignUp: async (email, code) => {
       await amplifyConfirmSignUp({ username: email, confirmationCode: code });
     },
-    resendSignUpCode: async email => {
-      await amplifyResendSignUpCode({ username: email });
+    resendSignUpCode: async (email, locale) => {
+      await amplifyResendSignUpCode({ username: email, options: { clientMetadata: { locale } } });
     },
-    resetPassword: async email => {
+    resetPassword: async (email, locale) => {
       try {
-        await amplifyResetPassword({ username: email });
+        await amplifyResetPassword({ username: email, options: { clientMetadata: { locale } } });
       } catch (err) {
         // A Google/Facebook-only account has no password to reset; Cognito answers as if the email were unknown.
         if (errorName(err) === 'UserNotFoundException') throw new AuthError('no-password-account');

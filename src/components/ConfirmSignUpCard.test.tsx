@@ -72,14 +72,14 @@ describe('ConfirmSignUpCard', () => {
     renderCard();
     await elapseResendCooldown();
     fireEvent.click(screen.getByText(/^reenviar código$/i));
-    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('bruno@example.com'));
+    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('bruno@example.com', 'pt-BR'));
     expect(await screen.findByText(/reenviar código em \d+s/i)).toBeTruthy();
   });
 
   it('sends a fresh code on mount when resendOnMount is set', async () => {
     const { resendSignUpCode } = adapter;
     renderCard({ resendOnMount: true });
-    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('bruno@example.com'));
+    await vi.waitFor(() => expect(resendSignUpCode).toHaveBeenCalledWith('bruno@example.com', 'pt-BR'));
   });
 
   it('does not send a code on mount by default', async () => {
