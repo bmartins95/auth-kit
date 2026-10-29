@@ -21,6 +21,8 @@ export interface AuthKitConfig {
   strings?: Partial<AuthStrings>;
   // False hides the Google/Facebook buttons, e.g. inside a wallet app's browser, where the providers block sign-in.
   socialSignIn?: boolean;
+  // Where a disabled account writes to be restored; without it the callback only says the account is disabled.
+  supportEmail?: string;
 }
 
 interface AuthKitContextValue extends Omit<AuthKitConfig, 'strings' | 'socialSignIn'> {
@@ -35,14 +37,14 @@ interface AuthKitProviderProps extends AuthKitConfig {
 }
 
 export function AuthKitProvider({
-  adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, locale, strings, socialSignIn = true, children,
+  adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, locale, strings, socialSignIn = true, supportEmail, children,
 }: AuthKitProviderProps) {
   const value = useMemo<AuthKitContextValue>(
     () => ({
-      adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, socialSignIn, locale,
+      adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, socialSignIn, supportEmail, locale,
       t: { ...AUTH_STRINGS[locale], ...strings },
     }),
-    [adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, socialSignIn, locale, strings],
+    [adapter, navigate, appName, renderLogo, renderWordmark, legalLinks, socialSignIn, supportEmail, locale, strings],
   );
   return <AuthKitContext.Provider value={value}>{children}</AuthKitContext.Provider>;
 }

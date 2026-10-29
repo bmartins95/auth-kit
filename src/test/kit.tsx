@@ -29,15 +29,17 @@ interface TestKitProps {
   locale?: AuthLocale;
   socialSignIn?: boolean;
   wordmark?: boolean;
+  supportEmail?: string;
 }
 
 const renderWordmark = () => <span data-testid="wordmark" />;
 
-export function TestKit({ children, locale = 'pt-BR', socialSignIn, wordmark = false }: TestKitProps) {
+export function TestKit({ children, locale = 'pt-BR', socialSignIn, wordmark = false, supportEmail }: TestKitProps) {
   return (
     <AuthKitProvider
       adapter={adapter} navigate={navigateMock} appName="Datum" renderLogo={renderLogo}
       renderWordmark={wordmark ? renderWordmark : undefined} legalLinks={legalLinks} locale={locale} socialSignIn={socialSignIn}
+      supportEmail={supportEmail}
     >
       {children}
     </AuthKitProvider>

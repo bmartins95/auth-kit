@@ -14,6 +14,8 @@
   --ak-text-dim: #71717a;
   --ak-danger: #791F1F;
   --ak-success: #27500A;
+  --ak-warn: #a16207;
+  --ak-warn-dim: rgba(161, 98, 7, .1);
 }
 @media (prefers-color-scheme: dark) {
   :where(:root) {
@@ -30,6 +32,8 @@
     --ak-text-dim: #71717a;
     --ak-danger: #f87171;
     --ak-success: #34d399;
+    --ak-warn: #fbbf24;
+    --ak-warn-dim: rgba(251, 191, 36, .12);
   }
 }
 
@@ -210,6 +214,10 @@
   display: flex; align-items: center; justify-content: center;
 }
 .auth-error-icon-wrap svg { width: 28px; height: 28px; stroke: var(--ak-danger); }
+.auth-error-icon-wrap--warn { background: var(--ak-warn-dim); }
+.auth-error-icon-wrap--warn svg { stroke: var(--ak-warn); }
+.auth-support-link { font-weight: 600; white-space: nowrap; }
+a.auth-btn { text-decoration: none; }
 /* auth-pop already carries its own opacity 0 -> 1, so this fully replaces (by source
    order, at equal specificity) the generic `.auth-error-state > *:nth-child(1)` rise
    rather than needing to merge with it â€” the icon pops in on its own, siblings rise. */

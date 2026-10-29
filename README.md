@@ -56,6 +56,7 @@ function AuthSetup({ children }: { children: React.ReactNode }) {
       legalLinks={{ terms: '/terms', privacy: '/privacy' }}
       locale="en-US"
       socialSignIn={!insideWalletBrowser} // optional, defaults to true
+      supportEmail="support@acme.com" // optional
     >
       {children}
     </AuthKitProvider>
@@ -65,6 +66,7 @@ function AuthSetup({ children }: { children: React.ReactNode }) {
 
 - `appName` fills "Return to {app}" on `AuthCallback`, which appears after 8s in case the OAuth round-trip landed somewhere else (for example Safari instead of an installed iOS web app).
 - `socialSignIn={false}` hides the Google/Facebook buttons, e.g. inside an embedded browser where the providers block sign-in.
+- `supportEmail` is where a disabled account writes to be restored. When a Google/Facebook sign-in comes back for a disabled user, `AuthCallback` says the account is scheduled for deletion and, with this set, links the address and an "Email support" button (subject "Restore my {appName} account", in English for support). Password sign-in still shows the neutral "incorrect email or password", and a password reset looks the same as for an active account.
 
 Keep `navigate`, `renderLogo`, `renderWordmark`, `legalLinks` and `strings` referentially stable (module constants or `useCallback`/`useMemo`), since the provider memoises on them.
 
@@ -75,7 +77,7 @@ Then route to the screens:
 | `login` | `<LoginScreen intent={'signin' \| 'signup'} />` | `intent` decides whether the email button goes to `signup` or `login-email`. |
 | `login-email` | `<EmailLoginScreen />` | Includes unconfirmed-account confirmation and forgot-password. |
 | `signup` | `<SignupScreen />` | |
-| OAuth redirect URL | `<AuthCallback />` | Navigates to `app` on success. |
+| OAuth redirect URL | `<AuthCallback />` | Navigates to `app` on success; shows the scheduled-for-deletion message for a disabled account. |
 | `app` (authenticated shell) | `<AppBootstrapGate run={loadData} persistKey="myapp:entered">` | Full-screen loader/error with retry and sign-out; `useBootstrapStatus()` inside reports `pending`/`ready`/`error`. |
 
 Route guards are router-specific, so they live in the app. Call `authAdapter.isAuthenticated()` in your router's guard.
@@ -99,7 +101,7 @@ Desktop is unchanged. Set `--ak-font-display` to give the phone titles and code 
 
 `styles.css` reads these custom properties, defaulting to a teal light/dark palette via `prefers-color-scheme`:
 
-`--ak-accent` `--ak-accent-dim` `--ak-accent-strong` `--ak-border` `--ak-border-soft` `--ak-surface` `--ak-surface-2` `--ak-surface-hover` `--ak-text` `--ak-text-muted` `--ak-text-dim` `--ak-danger` `--ak-success`, and optionally `--ak-font-display`
+`--ak-accent` `--ak-accent-dim` `--ak-accent-strong` `--ak-border` `--ak-border-soft` `--ak-surface` `--ak-surface-2` `--ak-surface-hover` `--ak-text` `--ak-text-muted` `--ak-text-dim` `--ak-danger` `--ak-success` `--ak-warn` `--ak-warn-dim`, and optionally `--ak-font-display`
 
 Override them on `:root` (the defaults have zero specificity), e.g. map them to your own theme variables:
 
@@ -112,9 +114,9 @@ Override them on `:root` (the defaults have zero specificity), e.g. map them to 
 
 ### Strings
 
-Bundled locales: `pt-BR` `en-US` `es-ES` `fr-FR` `de-DE` `zh-CN` `ja-JP` `ar-SA` `hi-IN` `ru-RU`. Pass `strings={{ welcome: 'Welcome to Acme' }}` to override any key; `confirm_resend_wait` must keep the `{seconds}` placeholder and `callback_return_app` the `{app}` placeholder.
+Bundled locales: `pt-BR` `en-US` `es-ES` `fr-FR` `de-DE` `zh-CN` `ja-JP` `ar-SA` `hi-IN` `ru-RU`. Pass `strings={{ welcome: 'Welcome to Acme' }}` to override any key; `confirm_resend_wait` must keep the `{seconds}` placeholder, `callback_return_app` the `{app}` placeholder and `pending_deletion_restore` the `{email}` placeholder.
 
-Keys: `back` `back_home` `bootstrap_error_message` `bootstrap_error_title` `bootstrap_exit` `bootstrap_msg1`–`bootstrap_msg4` `bootstrap_retry` `bootstrap_retrying` `bootstrap_title` `callback_message` `callback_return` `callback_return_app` `callback_stuck` `callback_title` `confirm_code_label` `confirm_resend` `confirm_resend_wait` `confirm_submit` `confirm_subtitle` `confirm_title` `create_account` `divider_or` `email` `error_code_invalid` `error_email_invalid` `error_email_linked_provider` `error_email_taken` `error_generic` `error_invalid_credentials` `error_network` `error_no_password_account` `error_password_mismatch` `error_password_rejected` `error_password_short` `error_required_field` `error_too_many_attempts` `facebook` `failed` `federated_add_password_hint` `field_confirm_password` `field_email` `field_name` `field_password` `forgot_code_label` `forgot_new_password_label` `forgot_password` `forgot_submit_confirm` `forgot_submit_request` `forgot_subtitle` `forgot_success` `forgot_title` `google` `have_account` `legal_and` `legal_prefix` `login_submit` `login_subtitle` `login_title` `no_account` `password_hide` `password_match` `password_mismatch` `password_rule_length` `password_rule_lowercase` `password_rule_number` `password_rule_special` `password_rule_uppercase` `password_show` `password_strength_fair` `password_strength_good` `password_strength_strong` `password_strength_weak` `privacy_link` `signup_min_password` `signup_submit` `signup_subtitle` `signup_title` `subtitle` `terms_link` `welcome`
+Keys: `back` `back_home` `bootstrap_error_message` `bootstrap_error_title` `bootstrap_exit` `bootstrap_msg1`–`bootstrap_msg4` `bootstrap_retry` `bootstrap_retrying` `bootstrap_title` `callback_message` `callback_return` `callback_return_app` `callback_stuck` `callback_title` `confirm_code_label` `confirm_resend` `confirm_resend_wait` `confirm_submit` `confirm_subtitle` `confirm_title` `create_account` `divider_or` `email` `error_code_invalid` `error_email_invalid` `error_email_linked_provider` `error_email_taken` `error_generic` `error_invalid_credentials` `error_network` `error_no_password_account` `error_password_mismatch` `error_password_rejected` `error_password_short` `error_required_field` `error_too_many_attempts` `facebook` `failed` `federated_add_password_hint` `field_confirm_password` `field_email` `field_name` `field_password` `forgot_code_label` `forgot_new_password_label` `forgot_password` `forgot_submit_confirm` `forgot_submit_request` `forgot_subtitle` `forgot_success` `forgot_title` `google` `have_account` `legal_and` `legal_prefix` `login_submit` `login_subtitle` `login_title` `no_account` `password_hide` `password_match` `password_mismatch` `password_rule_length` `password_rule_lowercase` `password_rule_number` `password_rule_special` `password_rule_uppercase` `password_show` `password_strength_fair` `password_strength_good` `password_strength_strong` `password_strength_weak` `pending_deletion_email_support` `pending_deletion_message` `pending_deletion_restore` `pending_deletion_title` `privacy_link` `signup_min_password` `signup_submit` `signup_subtitle` `signup_title` `subtitle` `terms_link` `welcome`
 
 ## Adapter contract
 
@@ -125,11 +127,11 @@ Implement `AuthAdapter` to use another backend:
 | `signIn(email, password)` | Resolve `'done'` when signed in, `'confirm-signup'` when the account exists but is unconfirmed. Reject with `AuthError('invalid-credentials')` for a wrong email or password, `AuthError('too-many-attempts')` when the backend is locking out or throttling, and `AuthError('network')` when it can't be reached; any other rejection shows a generic error, never "wrong password". |
 | `signUp(name, email, password, locale)` | `locale` is the language the screen shows; the Cognito adapter sends it as `clientMetadata.locale`, so a Custom Message trigger can write the code email in that language. Reject with `new AuthError('email-taken' \| 'password-rejected' \| 'email-linked-provider')` for those cases; any other rejection shows a generic error. `email-linked-provider` also offers the Google/Facebook buttons and a hint that a password can be added after signing in. |
 | `confirmSignUp(email, code)` / `resendSignUpCode(email, locale)` | `locale` as in `signUp`. |
-| `resetPassword(email, locale)` / `confirmResetPassword(email, code, newPassword)` | `locale` as in `signUp`. Both may reject with `AuthError('too-many-attempts')` or `AuthError('network')`. Reject `resetPassword` with `AuthError('no-password-account')` when the email has no password sign-in (the Cognito adapter maps `UserNotFoundException`, which is also what a Google/Facebook-only account gets); the screen then offers the Google/Facebook buttons. Reject `confirmResetPassword` with `AuthError('password-rejected')` for a policy failure; its other rejections read as a bad code. |
+| `resetPassword(email, locale)` / `confirmResetPassword(email, code, newPassword)` | `locale` as in `signUp`. `resetPassword` resolves for a disabled account (the Cognito adapter swallows `NotAuthorizedException: User is disabled.`), so the screen can't tell it from an active one. Both may reject with `AuthError('too-many-attempts')` or `AuthError('network')`. Reject `resetPassword` with `AuthError('no-password-account')` when the email has no password sign-in (the Cognito adapter maps `UserNotFoundException`, which is also what a Google/Facebook-only account gets); the screen then offers the Google/Facebook buttons. Reject `confirmResetPassword` with `AuthError('password-rejected')` for a policy failure; its other rejections read as a bad code. |
 | `signInWithRedirect(provider)` | `'Google' \| 'Facebook'`; expected to navigate the browser away. |
 | `signOut()` | Resolve `'redirecting'` if the backend is hard-navigating (the kit then won't navigate), else `'done'`. |
 | `isAuthenticated()` / `getAccessToken()` / `fetchUserAttributes()` | |
-| `onRedirectResult(listener)` | Call `listener('success' \| 'failure')` when an OAuth redirect completes; return an unsubscribe function. |
+| `onRedirectResult(listener)` | Call `listener('success' \| 'failure' \| 'account-disabled')` when an OAuth redirect completes; `'account-disabled'` is a sign-in the backend refused because the user is disabled. Return an unsubscribe function. |
 
 The client-side password policy (`evaluatePasswordRules`: 8+ characters with upper, lower, number and special) mirrors Cognito's default; keep your backend's policy compatible.
 

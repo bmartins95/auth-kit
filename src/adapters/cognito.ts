@@ -19,6 +19,11 @@ function errorName(err: unknown): string {
   return err instanceof Error ? err.name : '';
 }
 
+// Cognito gives a disabled user no error name of its own: only this message tells it apart.
+function isDisabledUser(err: unknown): boolean {
+  return err instanceof Error && err.message.includes('User is disabled');
+}
+
 function toAuthError(err: unknown): unknown {
   const name = errorName(err);
   if (name === 'UsernameExistsException') return new AuthError('email-taken');
@@ -118,6 +123,8 @@ export function createCognitoAdapter(): AuthAdapter {
       } catch (err) {
         // A Google/Facebook-only account has no password to reset; Cognito answers as if the email were unknown.
         if (errorName(err) === 'UserNotFoundException') throw new AuthError('no-password-account');
+        // A disabled account must look like an active one here, so the screen goes on to the code step.
+        if (errorName(err) === 'NotAuthorizedException' && isDisabledUser(err)) return;
         throw toAuthError(err);
       }
     },
@@ -132,7 +139,7 @@ export function createCognitoAdapter(): AuthAdapter {
     onRedirectResult: listener =>
       Hub.listen('auth', ({ payload }) => {
         if (payload.event === 'signInWithRedirect') listener('success');
-        else if (payload.event === 'signInWithRedirect_failure') listener('failure');
+        else if (payload.event === 'signInWithRedirect_failure') listener(isDisabledUser(payload.data.error) ? 'account-disabled' : 'failure');
       }),
   };
 }

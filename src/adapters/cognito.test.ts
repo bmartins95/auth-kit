@@ -19,9 +19,10 @@ vi.mock('aws-amplify/auth', () => amplifyAuth);
 import { createCognitoAdapter } from './cognito';
 import { AuthError, authErrorCode } from '../adapter';
 
-type HubListener = (data: { payload: { event: string } }) => void;
+type HubPayload = { payload: { event: string; data?: { error?: Error } } };
+type HubListener = (data: HubPayload) => void;
 const hub = vi.hoisted(() => ({
-  listener: null as ((data: { payload: { event: string } }) => void) | null,
+  listener: null as ((data: HubPayload) => void) | null,
   unsubscribe: vi.fn(),
 }));
 
@@ -86,6 +87,7 @@ describe('createCognitoAdapter', () => {
     ['EmptySignInUsername', 'username is required to signIn', 'invalid-credentials'],
     ['EmptySignInPassword', 'password is required to signIn', 'invalid-credentials'],
     ['NotAuthorizedException', 'Password attempts exceeded', 'too-many-attempts'],
+    ['NotAuthorizedException', 'User is disabled.', 'invalid-credentials'],
     ['TooManyRequestsException', 'Too many requests', 'too-many-attempts'],
     ['NetworkError', 'A network error has occurred.', 'network'],
   ])('signIn maps %s (%s) to the %s AuthError code', async (name, message, code) => {
@@ -251,6 +253,17 @@ describe('createCognitoAdapter', () => {
     expect(authErrorCode(err)).toBe('no-password-account');
   });
 
+  it('resetPassword answers a disabled account as if the code were sent, so it looks like an active one', async () => {
+    amplifyAuth.resetPassword.mockRejectedValueOnce(Object.assign(new Error('User is disabled.'), { name: 'NotAuthorizedException' }));
+    await expect(resetPassword('user@example.com', 'en-US')).resolves.toBeUndefined();
+  });
+
+  it('resetPassword rethrows a NotAuthorizedException for any other reason unchanged', async () => {
+    const original = Object.assign(new Error('User password cannot be reset in the current state.'), { name: 'NotAuthorizedException' });
+    amplifyAuth.resetPassword.mockRejectedValueOnce(original);
+    await expect(resetPassword('user@example.com', 'en-US')).rejects.toBe(original);
+  });
+
   it('resetPassword rethrows unrecognised failures unchanged', async () => {
     const original = Object.assign(new Error('boom'), { name: 'InternalErrorException' });
     amplifyAuth.resetPassword.mockRejectedValueOnce(original);
@@ -273,10 +286,18 @@ describe('createCognitoAdapter', () => {
     const listener = vi.fn();
     const unsubscribe = onRedirectResult(listener);
     hub.listener?.({ payload: { event: 'signInWithRedirect' } });
-    hub.listener?.({ payload: { event: 'signInWithRedirect_failure' } });
+    hub.listener?.({ payload: { event: 'signInWithRedirect_failure', data: { error: new Error('access_denied') } } });
     hub.listener?.({ payload: { event: 'tokenRefresh' } });
     expect(listener.mock.calls).toEqual([['success'], ['failure']]);
     unsubscribe();
     expect(hub.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('onRedirectResult reports a disabled account apart from other redirect failures', () => {
+    const listener = vi.fn();
+    onRedirectResult(listener);
+    hub.listener?.({ payload: { event: 'signInWithRedirect_failure', data: { error: new Error('User is disabled.') } } });
+    hub.listener?.({ payload: { event: 'signInWithRedirect_failure', data: {} } });
+    expect(listener.mock.calls).toEqual([['account-disabled'], ['failure']]);
   });
 });
