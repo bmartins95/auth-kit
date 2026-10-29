@@ -6,7 +6,7 @@ export type SignInOutcome = 'done' | 'confirm-signup';
 
 export type SignOutOutcome = 'redirecting' | 'done';
 
-export type RedirectResult = 'success' | 'failure';
+export type RedirectResult = 'success' | 'failure' | 'account-disabled';
 
 export interface UserAttributes {
   email: string;

@@ -73,6 +73,10 @@ export interface AuthStrings {
   password_strength_good: string;
   password_strength_strong: string;
   password_strength_weak: string;
+  pending_deletion_email_support: string;
+  pending_deletion_message: string;
+  pending_deletion_restore: string;
+  pending_deletion_title: string;
   privacy_link: string;
   signup_min_password: string;
   signup_submit: string;

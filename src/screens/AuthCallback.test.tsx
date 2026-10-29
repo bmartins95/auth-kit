@@ -71,6 +71,33 @@ describe('AuthCallback', () => {
     expect(navigateMock).toHaveBeenCalledTimes(1);
   });
 
+  it('tells a disabled account it is scheduled for deletion and how to ask support to restore it', () => {
+    render(
+      <TestKit locale="en-US" supportEmail="support@example.com">
+        <AuthCallback />
+      </TestKit>
+    );
+    emitRedirectResult('account-disabled');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'This account is scheduled for deletion' })).toBeTruthy();
+    expect(screen.queryByText('Authentication failed.')).toBeNull();
+    const address = screen.getByRole('link', { name: 'support@example.com' });
+    expect(address.getAttribute('href')).toBe('mailto:support@example.com');
+    expect(address.parentElement?.textContent).toBe('To restore it, email support@example.com from the address on this account.');
+    const write = screen.getByRole('link', { name: 'Email support' });
+    expect(write.getAttribute('href')).toBe('mailto:support@example.com?subject=Restore%20my%20Datum%20account');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
+    expect(navigateMock).toHaveBeenCalledWith('login');
+  });
+
+  it('leaves out the restore line and button when the app gives no support address', () => {
+    renderCallback();
+    emitRedirectResult('account-disabled');
+    expect(screen.getByRole('heading', { name: 'Esta conta está programada para exclusão' })).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Voltar para o login' })).toBeTruthy();
+  });
+
   it('stops listening for redirect results on unmount', () => {
     const { unmount } = renderCallback();
     const unsubscribe = adapter.onRedirectResult.mock.results[0].value;

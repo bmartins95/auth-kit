@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import AuthShell from '../components/AuthShell';
 import AuthCard from '../components/AuthCard';
 import LoadingState from '../components/LoadingState';
+import AccountDisabledState from '../components/AccountDisabledState';
 import { useAuthKit } from '../AuthKitProvider';
+import type { RedirectResult } from '../adapter';
 
 // Auth on localhost/warm backends can resolve in well under a second, which — combined
 // with AppBootstrapGate's own loading screen right after — cut this screen's entrance
@@ -14,7 +16,7 @@ export const STUCK_AFTER_MS = 8000;
 
 export default function AuthCallback() {
   const { t, adapter, navigate, appName } = useAuthKit();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Exclude<RedirectResult, 'success'> | null>(null);
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function AuthCallback() {
     const unsubscribe = adapter.onRedirectResult(result => {
       if (cancelled) return;
       if (result === 'success') proceed();
-      else setFailed(true);
+      else setFailed(result);
     });
 
     adapter.isAuthenticated().then(ok => {
@@ -51,6 +53,16 @@ export default function AuthCallback() {
       unsubscribe();
     };
   }, [adapter, navigate]);
+
+  if (failed === 'account-disabled') {
+    return (
+      <AuthShell>
+        <AuthCard>
+          <AccountDisabledState />
+        </AuthCard>
+      </AuthShell>
+    );
+  }
 
   if (failed) {
     return (
