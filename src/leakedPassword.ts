@@ -13,6 +13,8 @@ async function sha1Hex(text: string): Promise<string> {
 export async function isPasswordLeaked(password: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<boolean> {
   try {
     const hash = await sha1Hex(password);
+    // Both hashes come from passwords this browser's user typed, so the comparison reveals nothing to anyone else.
+    // eslint-disable-next-line security/detect-possible-timing-attacks
     if (lastResult?.hash === hash) return lastResult.leaked;
     const res = await fetch(`${RANGE_URL}${hash.slice(0, 5)}`, {
       headers: { 'Add-Padding': 'true' },

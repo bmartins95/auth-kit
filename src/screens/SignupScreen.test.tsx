@@ -4,12 +4,25 @@ import SignupScreen from './SignupScreen';
 import { TestKit, adapter, navigateMock } from '../test/kit';
 import { AuthError } from '../adapter';
 
+const leakCheck = vi.hoisted(() => ({
+  isPasswordLeaked: vi.fn<(password: string, timeoutMs?: number) => Promise<boolean>>(async () => false),
+}));
+vi.mock('../leakedPassword', () => leakCheck);
+
 function renderScreen() {
   render(
     <TestKit>
       <SignupScreen />
     </TestKit>
   );
+}
+
+async function submitLeakedPassword() {
+  leakCheck.isPasswordLeaked.mockResolvedValueOnce(true);
+  renderScreen();
+  fillValidForm();
+  fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+  return screen.findByText('Esta senha apareceu em um vazamento de dados em outro serviço. Escolha outra senha.');
 }
 
 function fillValidForm() {
@@ -31,6 +44,28 @@ async function elapseResendCooldown() {
 }
 
 describe('SignupScreen', () => {
+  it('refuses a leaked password at the field without creating the account', async () => {
+    const error = await submitLeakedPassword();
+    expect(leakCheck.isPasswordLeaked).toHaveBeenCalledWith('Password123!');
+    expect(adapter.signUp).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Senha')).toHaveAccessibleDescription(error.textContent ?? '');
+  });
+
+  it('clears the leaked-password error as soon as the password is edited', async () => {
+    const error = await submitLeakedPassword();
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'Password123!x' } });
+    expect(error).not.toBeInTheDocument();
+  });
+
+  it('never checks a password that fails the rules', () => {
+    renderScreen();
+    fillValidForm();
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'short' } });
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    expect(leakCheck.isPasswordLeaked).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -113,7 +148,7 @@ describe('SignupScreen', () => {
     renderScreen();
     fillValidForm();
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
-    expect(await screen.findByText(/vazamento de dados conhecido/i)).toBeTruthy();
+    expect(await screen.findByText(/não atende aos requisitos/i)).toBeTruthy();
   });
 
   it('shows the generic error for an unrecognized server failure', async () => {

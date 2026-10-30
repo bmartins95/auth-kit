@@ -1,8 +1,39 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import EmailLoginScreen from './EmailLoginScreen';
 import { TestKit, adapter, navigateMock } from '../test/kit';
 import { AuthError } from '../adapter';
+
+const leakCheck = vi.hoisted(() => ({
+  isPasswordLeaked: vi.fn<(password: string, timeoutMs?: number) => Promise<boolean>>(async () => false),
+}));
+vi.mock('../leakedPassword', () => leakCheck);
+
+const LEAKED_TITLE = 'Altere sua senha';
+const LEAKED_ERROR = 'Esta senha apareceu em um vazamento de dados em outro serviço. Escolha outra senha.';
+
+async function signInWithLeakedPassword() {
+  leakCheck.isPasswordLeaked.mockResolvedValueOnce(true);
+  renderScreen();
+  fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+  fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'Password1!' } });
+  fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+  await screen.findByRole('heading', { name: LEAKED_TITLE });
+}
+
+function submitNewPassword(value: string) {
+  fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value } });
+  fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+}
+
+async function openResetStep() {
+  renderScreen();
+  fireEvent.click(screen.getByText(/esqueci a senha/i));
+  fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+  await screen.findByLabelText(/código/i);
+  fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
+}
 
 function renderScreen() {
   render(
@@ -15,6 +46,115 @@ function renderScreen() {
 describe('EmailLoginScreen', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('checks the password after signing in, waiting at most 2 seconds, and opens the app when it is not leaked', async () => {
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'Password1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('app'));
+    expect(leakCheck.isPasswordLeaked).toHaveBeenCalledWith('Password1!', 2000);
+  });
+
+  it('never checks the password when sign-in fails', async () => {
+    vi.mocked(adapter.signIn).mockRejectedValueOnce(new AuthError('invalid-credentials'));
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: /entrar/i }));
+    await screen.findByRole('alert');
+    expect(leakCheck.isPasswordLeaked).not.toHaveBeenCalled();
+  });
+
+  it('asks to change a leaked password after sign-in instead of opening the app', async () => {
+    await signInWithLeakedPassword();
+    expect(screen.getByText(/acabou de usar apareceu em um vazamento/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /voltar/i })).not.toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('opens the app from "Not now" without changing anything', async () => {
+    await signInWithLeakedPassword();
+    fireEvent.click(screen.getByRole('button', { name: 'Agora não' }));
+    expect(navigateMock).toHaveBeenCalledWith('app');
+    expect(adapter.changePassword).not.toHaveBeenCalled();
+  });
+
+  it('changes the password, confirms it, then opens the app after a pause', async () => {
+    await signInWithLeakedPassword();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      submitNewPassword('Fresh-Pass-92!');
+      expect(await screen.findByText('Senha alterada')).toBeInTheDocument();
+      expect(adapter.changePassword).toHaveBeenCalledWith('Password1!', 'Fresh-Pass-92!');
+      expect(leakCheck.isPasswordLeaked).toHaveBeenLastCalledWith('Fresh-Pass-92!');
+      expect(navigateMock).not.toHaveBeenCalled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1500);
+      });
+      expect(navigateMock).toHaveBeenCalledWith('app');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refuses a new password that is leaked too, at the field', async () => {
+    await signInWithLeakedPassword();
+    leakCheck.isPasswordLeaked.mockResolvedValueOnce(true);
+    submitNewPassword('Password1!');
+    expect(await screen.findByText(LEAKED_ERROR)).toBeInTheDocument();
+    expect(screen.getByLabelText(/nova senha/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(adapter.changePassword).not.toHaveBeenCalled();
+  });
+
+  it('refuses a new password that fails the rules before checking it', async () => {
+    await signInWithLeakedPassword();
+    submitNewPassword('short');
+    expect(await screen.findByText(/pelo menos 8 caracteres/i)).toBeInTheDocument();
+    expect(leakCheck.isPasswordLeaked).toHaveBeenCalledTimes(1);
+    expect(adapter.changePassword).not.toHaveBeenCalled();
+  });
+
+  it('locks the warning while the change is in progress', async () => {
+    await signInWithLeakedPassword();
+    let finish = () => {};
+    vi.mocked(adapter.changePassword).mockImplementationOnce(() => new Promise<void>(resolve => {
+      finish = resolve;
+    }));
+    submitNewPassword('Fresh-Pass-93!');
+    await vi.waitFor(() => expect(adapter.changePassword).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Alterar senha' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Alterar senha' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Agora não' })).toBeDisabled();
+    await act(async () => finish());
+  });
+
+  it.each([
+    [new AuthError('password-rejected'), 'Esta senha não atende aos requisitos. Escolha outra senha.', true],
+    [new AuthError('network'), 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.', false],
+    [new AuthError('too-many-attempts'), 'Muitas tentativas. Aguarde alguns minutos e tente novamente.', false],
+    [new Error('InternalErrorException'), 'Sua senha não foi alterada. Tente novamente.', false],
+  ])('keeps the warning open with a clear message when the change fails (%s)', async (failure, message, atField) => {
+    await signInWithLeakedPassword();
+    vi.mocked(adapter.changePassword).mockRejectedValueOnce(failure);
+    submitNewPassword('Fresh-Pass-94!');
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByLabelText(/nova senha/i)).toHaveAttribute('aria-invalid', String(atField));
+    expect((screen.getByLabelText(/nova senha/i) as HTMLInputElement).value).toBe('Fresh-Pass-94!');
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a leaked new password at the reset step without using up the code', async () => {
+    await openResetStep();
+    leakCheck.isPasswordLeaked.mockResolvedValueOnce(true);
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'Password1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
+    expect(await screen.findByText(LEAKED_ERROR)).toBeInTheDocument();
+    expect(screen.getByLabelText(/nova senha/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(adapter.confirmResetPassword).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'Password1!x' } });
+    expect(screen.queryByText(LEAKED_ERROR)).not.toBeInTheDocument();
   });
 
   it('signs in with the entered email and password, then navigates to /wallet', async () => {
@@ -165,7 +305,8 @@ describe('EmailLoginScreen', () => {
     fireEvent.change(screen.getByLabelText(/código/i), { target: { value: '123456' } });
     fireEvent.change(screen.getByLabelText(/nova senha/i), { target: { value: 'NewPassword1!' } });
     fireEvent.click(screen.getByRole('button', { name: /redefinir senha/i }));
-    expect(await screen.findByText(/vazamento de dados conhecido/i)).toBeTruthy();
+    expect(await screen.findByText(/não atende aos requisitos/i)).toBeTruthy();
+    expect(screen.getByLabelText(/nova senha/i)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('blocks submission client-side and shows a length error for a weak new password', async () => {

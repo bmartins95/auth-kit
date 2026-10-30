@@ -5,6 +5,7 @@ import {
   resendSignUpCode as amplifyResendSignUpCode,
   resetPassword as amplifyResetPassword,
   confirmResetPassword as amplifyConfirmResetPassword,
+  updatePassword as amplifyUpdatePassword,
   signInWithRedirect as amplifySignInWithRedirect,
   signOut as amplifySignOut,
   fetchAuthSession,
@@ -85,6 +86,14 @@ async function confirmResetPassword(email: string, code: string, newPassword: st
   }
 }
 
+async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+  try {
+    await amplifyUpdatePassword({ oldPassword, newPassword });
+  } catch (err) {
+    throw toAuthError(err);
+  }
+}
+
 async function signOut(): Promise<SignOutOutcome> {
   // Amplify only hard-redirects through Cognito's hosted logout endpoint for
   // sessions created via signInWithRedirect. On 'done' the caller must navigate
@@ -111,6 +120,7 @@ export function createCognitoAdapter(): AuthAdapter {
     signIn,
     signUp,
     confirmResetPassword,
+    changePassword,
     signOut,
     getAccessToken,
     confirmSignUp: async (email, code) => {

@@ -11,6 +11,7 @@ export const adapter = {
   resendSignUpCode: vi.fn<AuthAdapter['resendSignUpCode']>(async () => {}),
   resetPassword: vi.fn<AuthAdapter['resetPassword']>(async () => {}),
   confirmResetPassword: vi.fn<AuthAdapter['confirmResetPassword']>(async () => {}),
+  changePassword: vi.fn<AuthAdapter['changePassword']>(async () => {}),
   signInWithRedirect: vi.fn<AuthAdapter['signInWithRedirect']>(async () => {}),
   signOut: vi.fn<AuthAdapter['signOut']>(async () => 'done'),
   isAuthenticated: vi.fn<AuthAdapter['isAuthenticated']>(async () => false),

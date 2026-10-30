@@ -7,6 +7,7 @@ const amplifyAuth = vi.hoisted(() => ({
   resendSignUpCode: vi.fn(async () => undefined),
   resetPassword: vi.fn(async () => undefined),
   confirmResetPassword: vi.fn(async () => undefined),
+  updatePassword: vi.fn(async () => undefined),
   signInWithRedirect: vi.fn(async () => undefined),
   signOut: vi.fn(async () => undefined),
   fetchAuthSession: vi.fn(async (): Promise<{ tokens?: unknown }> => ({ tokens: undefined })),
@@ -42,6 +43,7 @@ const {
   resendSignUpCode,
   resetPassword,
   confirmResetPassword,
+  changePassword,
   signInWithRedirect,
   signOut,
   isAuthenticated,
@@ -277,6 +279,28 @@ describe('createCognitoAdapter', () => {
     amplifyAuth.confirmResetPassword.mockRejectedValueOnce(Object.assign(new Error('limit'), { name: 'LimitExceededException' }));
     const err = await confirmResetPassword('user@example.com', '123456', 'newpw').catch((e: unknown) => e);
     expect(authErrorCode(err)).toBe('too-many-attempts');
+  });
+
+  it('changePassword sends the current and new password to Amplify', async () => {
+    await changePassword('Old-Pass-1!', 'New-Pass-2!');
+    expect(amplifyAuth.updatePassword).toHaveBeenCalledWith({ oldPassword: 'Old-Pass-1!', newPassword: 'New-Pass-2!' });
+  });
+
+  it.each([
+    ['InvalidPasswordException', 'password-rejected'],
+    ['LimitExceededException', 'too-many-attempts'],
+    ['ForbiddenException', 'too-many-attempts'],
+    ['NetworkError', 'network'],
+  ])('changePassword maps %s to the %s AuthError code', async (name, code) => {
+    amplifyAuth.updatePassword.mockRejectedValueOnce(Object.assign(new Error('failed'), { name }));
+    const err = await changePassword('Old-Pass-1!', 'New-Pass-2!').catch((e: unknown) => e);
+    expect(authErrorCode(err)).toBe(code);
+  });
+
+  it('changePassword rethrows an unrecognised failure unchanged', async () => {
+    const original = Object.assign(new Error('boom'), { name: 'InternalErrorException' });
+    amplifyAuth.updatePassword.mockRejectedValueOnce(original);
+    await expect(changePassword('Old-Pass-1!', 'New-Pass-2!')).rejects.toBe(original);
   });
 
   it('confirmResetPassword rethrows a wrong code unchanged', async () => {

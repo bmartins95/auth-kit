@@ -45,6 +45,7 @@ export interface AuthAdapter {
   resendSignUpCode(email: string, locale: AuthLocale): Promise<void>;
   resetPassword(email: string, locale: AuthLocale): Promise<void>;
   confirmResetPassword(email: string, code: string, newPassword: string): Promise<void>;
+  changePassword(oldPassword: string, newPassword: string): Promise<void>;
   signInWithRedirect(provider: SocialProvider): Promise<void>;
   signOut(): Promise<SignOutOutcome>;
   isAuthenticated(): Promise<boolean>;
