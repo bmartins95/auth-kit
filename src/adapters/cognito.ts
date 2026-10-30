@@ -35,6 +35,8 @@ function toAuthError(err: unknown): unknown {
     return new AuthError('email-linked-provider');
   }
   if (name === 'TooManyRequestsException' || name === 'LimitExceededException') return new AuthError('too-many-attempts');
+  // A WAF on the user pool answers a blocked IP with ForbiddenException.
+  if (name === 'ForbiddenException') return new AuthError('too-many-attempts');
   if (name === 'NetworkError') return new AuthError('network');
   return err;
 }

@@ -89,6 +89,7 @@ describe('createCognitoAdapter', () => {
     ['NotAuthorizedException', 'Password attempts exceeded', 'too-many-attempts'],
     ['NotAuthorizedException', 'User is disabled.', 'invalid-credentials'],
     ['TooManyRequestsException', 'Too many requests', 'too-many-attempts'],
+    ['ForbiddenException', 'Request not allowed due to WAF block.', 'too-many-attempts'],
     ['NetworkError', 'A network error has occurred.', 'network'],
   ])('signIn maps %s (%s) to the %s AuthError code', async (name, message, code) => {
     amplifyAuth.signIn.mockRejectedValueOnce(Object.assign(new Error(message), { name }));
@@ -208,6 +209,7 @@ describe('createCognitoAdapter', () => {
     ['UsernameExistsException', 'taken', 'email-taken'],
     ['InvalidPasswordException', 'weak', 'password-rejected'],
     ['UserLambdaValidationException', 'PreSignUp failed with error linked-to-provider.', 'email-linked-provider'],
+    ['ForbiddenException', 'Request not allowed due to WAF block.', 'too-many-attempts'],
   ])('signUp maps %s to the %s AuthError code', async (name, message, code) => {
     amplifyAuth.signUp.mockRejectedValueOnce(Object.assign(new Error(message), { name }));
     const err = await signUp('Bruno', 'user@example.com', 'pw', 'en-US').catch((e: unknown) => e);
@@ -237,6 +239,7 @@ describe('createCognitoAdapter', () => {
 
   it.each([
     ['LimitExceededException', 'too-many-attempts'],
+    ['ForbiddenException', 'too-many-attempts'],
     ['NetworkError', 'network'],
   ])('resetPassword maps %s to the %s AuthError code', async (name, code) => {
     amplifyAuth.resetPassword.mockRejectedValueOnce(Object.assign(new Error('failed'), { name }));

@@ -30,3 +30,4 @@ export { default as ErrorState } from './components/ErrorState';
 export { default as SuccessState } from './components/SuccessState';
 export { evaluatePasswordRules, computePasswordStrength, isPasswordValid, type PasswordRule, type PasswordRuleKey } from './passwordPolicy';
 export { storePasswordCredential } from './credentials';
+export { isPasswordLeaked } from './leakedPassword';
