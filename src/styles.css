@@ -99,11 +99,11 @@
 .auth-legal { margin-top: 18px; text-align: center; font-size: 11px; color: var(--ak-text-dim); line-height: 1.5; }
 .auth-legal a { color: var(--ak-text-muted); text-decoration: underline; cursor: pointer; }
 
-.auth-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; text-align: left; }
+.auth-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; text-align: start; }
 .auth-field label { font-size: 12.5px; color: var(--ak-text-muted); }
 .auth-inp {
   background: var(--ak-surface-2); border: 1px solid var(--ak-border); color: var(--ak-text);
-  font: inherit; font-size: 14px; padding: 11px 40px 11px 13px; border-radius: 10px; width: 100%;
+  font: inherit; font-size: 14px; padding-block: 11px; padding-inline: 13px 40px; border-radius: 10px; width: 100%;
 }
 .auth-inp:focus { outline: none; border-color: var(--ak-accent); box-shadow: 0 0 0 1px var(--ak-accent); }
 /* Visual password masking for the text-typed state PasswordField switches into on
@@ -134,7 +134,7 @@
 
 .auth-inp-wrap { position: relative; }
 .auth-eye-toggle {
-  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%);
   display: flex; align-items: center; justify-content: center;
   background: none; border: none; padding: 0; color: var(--ak-text-dim); cursor: pointer;
 }
@@ -284,7 +284,7 @@ a.auth-btn { text-decoration: none; }
   .auth-btn + .auth-btn { margin-top: 12px; }
   .auth-field label { font-size: 12.5px; }
   .auth-inp { min-height: 48px; font-size: 16px; }
-  .auth-eye-toggle { width: 44px; height: 44px; right: 2px; }
+  .auth-eye-toggle { width: 44px; height: 44px; inset-inline-end: 2px; }
   .auth-eye-toggle svg { width: 19px; height: 19px; }
   .auth-row-between a { min-height: 44px; display: inline-flex; align-items: center; }
   .auth-foot { font-size: 13.5px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; }
