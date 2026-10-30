@@ -32,6 +32,8 @@ export interface AuthStrings {
   error_invalid_credentials: string;
   error_network: string;
   error_no_password_account: string;
+  error_password_change_failed: string;
+  error_password_leaked: string;
   error_password_mismatch: string;
   error_password_rejected: string;
   error_password_short: string;
@@ -54,6 +56,12 @@ export interface AuthStrings {
   forgot_title: string;
   google: string;
   have_account: string;
+  leaked_signin_done_message: string;
+  leaked_signin_done_title: string;
+  leaked_signin_skip: string;
+  leaked_signin_submit: string;
+  leaked_signin_subtitle: string;
+  leaked_signin_title: string;
   legal_and: string;
   legal_prefix: string;
   login_submit: string;

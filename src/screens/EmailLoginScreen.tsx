@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import AuthShell from '../components/AuthShell';
 import AuthCard from '../components/AuthCard';
 import Logo from '../components/Logo';
@@ -8,13 +8,27 @@ import PasswordField from '../components/PasswordField';
 import PasswordRequirements from '../components/PasswordRequirements';
 import ConfirmSignUpCard from '../components/ConfirmSignUpCard';
 import FederatedSignInOptions from '../components/FederatedSignInOptions';
+import SuccessState from '../components/SuccessState';
 import { storePasswordCredential } from '../credentials';
 import BackButton from '../components/BackButton';
 import { isPasswordValid } from '../passwordPolicy';
+import { isPasswordLeaked } from '../leakedPassword';
 import { useAuthKit } from '../AuthKitProvider';
 import { authErrorCode } from '../adapter';
 
-type Mode = 'login' | 'confirm-signup' | 'forgot-request' | 'forgot-confirm' | 'forgot-done';
+type Mode = 'login' | 'confirm-signup' | 'forgot-request' | 'forgot-confirm' | 'forgot-done' | 'leaked-warning' | 'leaked-done';
+
+// The person is already signed in, so a slow check must not hold the app back for long.
+const LEAK_CHECK_AFTER_SIGN_IN_MS = 2000;
+const CHANGED_PASSWORD_PAUSE_MS = 1500;
+
+function SpinnerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-6.22-8.56" />
+    </svg>
+  );
+}
 
 export default function EmailLoginScreen() {
   const { t, adapter, navigate, locale } = useAuthKit();
@@ -23,6 +37,7 @@ export default function EmailLoginScreen() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [newPasswordError, setNewPasswordError] = useState('');
   const [error, setError] = useState('');
   const [noPassword, setNoPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -37,6 +52,17 @@ export default function EmailLoginScreen() {
     return fallback;
   };
 
+  useEffect(() => {
+    if (mode !== 'leaked-done') return;
+    const timer = setTimeout(() => navigate('app'), CHANGED_PASSWORD_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [mode, navigate]);
+
+  const editNewPassword = (value: string) => {
+    setNewPassword(value);
+    setNewPasswordError('');
+  };
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -48,6 +74,10 @@ export default function EmailLoginScreen() {
         return;
       }
       await storePasswordCredential(email, password);
+      if (await isPasswordLeaked(password, LEAK_CHECK_AFTER_SIGN_IN_MS)) {
+        setMode('leaked-warning');
+        return;
+      }
       navigate('app');
     } catch (err) {
       setError(errorMessage(err, t.error_generic));
@@ -75,21 +105,100 @@ export default function EmailLoginScreen() {
   const handleForgotConfirm = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    setNewPasswordError('');
     if (!isPasswordValid(newPassword)) {
       setError(t.error_password_short);
       return;
     }
     setSubmitting(true);
     try {
+      // Checked before Cognito, so a refused password doesn't use up the code.
+      if (await isPasswordLeaked(newPassword)) {
+        setNewPasswordError(t.error_password_leaked);
+        return;
+      }
       await adapter.confirmResetPassword(email, code, newPassword);
       await storePasswordCredential(email, newPassword);
       setMode('forgot-done');
     } catch (err) {
-      setError(errorMessage(err, t.error_code_invalid));
+      if (authErrorCode(err) === 'password-rejected') setNewPasswordError(t.error_password_rejected);
+      else setError(errorMessage(err, t.error_code_invalid));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setNewPasswordError('');
+    if (!isPasswordValid(newPassword)) {
+      setNewPasswordError(t.error_password_short);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      if (await isPasswordLeaked(newPassword)) {
+        setNewPasswordError(t.error_password_leaked);
+        return;
+      }
+      await adapter.changePassword(password, newPassword);
+      await storePasswordCredential(email, newPassword);
+      setMode('leaked-done');
+    } catch (err) {
+      if (authErrorCode(err) === 'password-rejected') setNewPasswordError(t.error_password_rejected);
+      else setError(errorMessage(err, t.error_password_change_failed));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (mode === 'leaked-warning') {
+    return (
+      <AuthShell>
+        <AuthCard>
+          <div className="auth-brand">
+            <Logo size={60} />
+            <h1>{t.leaked_signin_title}</h1>
+            <p>{t.leaked_signin_subtitle}</p>
+          </div>
+          <form onSubmit={handleChangePassword} noValidate>
+            <PasswordField
+              label={t.forgot_new_password_label}
+              value={newPassword}
+              onChange={editNewPassword}
+              autoComplete="new-password"
+              error={newPasswordError}
+            />
+            <PasswordRequirements password={newPassword} />
+            {error && <p className="auth-field-error" role="alert">{error}</p>}
+            <button
+              type="submit"
+              className={`auth-btn auth-btn-primary${submitting ? ' auth-btn-spinning' : ''}`}
+              disabled={submitting}
+              aria-busy={submitting}
+            >
+              {submitting && <SpinnerIcon />}
+              <span>{t.leaked_signin_submit}</span>
+            </button>
+            <button type="button" className="auth-btn auth-btn-ghost" onClick={() => navigate('app')} disabled={submitting}>
+              {t.leaked_signin_skip}
+            </button>
+          </form>
+        </AuthCard>
+      </AuthShell>
+    );
+  }
+
+  if (mode === 'leaked-done') {
+    return (
+      <AuthShell>
+        <AuthCard>
+          <SuccessState title={t.leaked_signin_done_title} subtitle={t.leaked_signin_done_message} />
+        </AuthCard>
+      </AuthShell>
+    );
+  }
 
   if (mode === 'confirm-signup') {
     return (
@@ -148,8 +257,9 @@ export default function EmailLoginScreen() {
             <PasswordField
               label={t.forgot_new_password_label}
               value={newPassword}
-              onChange={setNewPassword}
+              onChange={editNewPassword}
               autoComplete="new-password"
+              error={newPasswordError}
             />
             <PasswordRequirements password={newPassword} />
             {error && <p className="auth-field-error" role="alert">{error}</p>}

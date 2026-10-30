@@ -10,6 +10,7 @@ import FederatedSignInOptions from '../components/FederatedSignInOptions';
 import { storePasswordCredential } from '../credentials';
 import BackButton from '../components/BackButton';
 import { isPasswordValid } from '../passwordPolicy';
+import { isPasswordLeaked } from '../leakedPassword';
 import { useAuthKit } from '../AuthKitProvider';
 import { authErrorCode, type AuthErrorCode } from '../adapter';
 
@@ -57,6 +58,10 @@ export default function SignupScreen() {
     if (!validate()) return;
     setSubmitting(true);
     try {
+      if (await isPasswordLeaked(password)) {
+        setFieldErrors(errors => ({ ...errors, password: t.error_password_leaked }));
+        return;
+      }
       await adapter.signUp(name, email, password, locale);
       // The account now exists server-side with this password even though the email
       // is not yet confirmed — this is the success moment for the save-password offer.
@@ -109,7 +114,10 @@ export default function SignupScreen() {
           <PasswordField
             label={t.field_password}
             value={password}
-            onChange={setPassword}
+            onChange={value => {
+              setPassword(value);
+              setFieldErrors(errors => ({ ...errors, password: '' }));
+            }}
             placeholder={t.signup_min_password}
             autoComplete="new-password"
             error={fieldErrors.password}
